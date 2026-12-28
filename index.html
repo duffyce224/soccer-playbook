@@ -651,27 +651,21 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwuqGDeJn7vf-fN9x19BNidhQw2KdTaCFXCzNHjohiHgnxNyu71e2hoCTO4j3HLO0x1/exec';
 
-  // Drop-in bridge so all existing google.script.run calls work on GitHub Pages
-  if (typeof google === 'undefined' || !google.script || !google.script.run) {
-    window.google = {
-      script: {
-        run: new Proxy({}, {
-          get(_, prop) {
-            if (prop === 'withSuccessHandler') {
-              return (onOk) => new Proxy({}, {
-                get(_, fnName) {
-                  return (arg) => callApi(fnName, arg, onOk);
-                }
-              });
-            }
-            return (arg) => callApi(prop, arg);
-          }
-        })
+  function makeRunner(onOk, onErr) {
+    return new Proxy({}, {
+      get(_, prop) {
+        if (prop === 'withSuccessHandler') return (cb) => makeRunner(cb, onErr);
+        if (prop === 'withFailureHandler') return (cb) => makeRunner(onOk, cb);
+        return (arg) => callApi(prop, arg, onOk, onErr);
       }
-    };
+    });
   }
 
-  function callApi(fnName, arg, onOk) {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    window.google = { script: { run: makeRunner() } };
+  }
+
+  function callApi(fnName, arg, onOk, onErr) {
     const req = fnName === 'getAllData'
       ? fetch(API_URL + '?api=1')
       : fetch(API_URL, {
@@ -679,8 +673,13 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwuqGDeJn7vf-fN9x19BNid
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: fnName, entry: arg, sessionId: arg })
         });
-    req.then(r => r.json()).then(data => { if (onOk) onOk(data); }).catch(console.error);
-  }  
+    req.then(r => r.json())
+      .then(data => { if (onOk) onOk(data); })
+      .catch(err => {
+        console.error('API error:', err);
+        if (onErr) onErr(err);
+      });
+  } 
   const SESSION_CATEGORIES = ['Shooting', 'Dribbling', 'Turns', 'Touch', '1v1'];
 
   let moves = [];
