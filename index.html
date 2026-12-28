@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <base target="_top">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --warn: #f59e0b;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 90px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 18px; font-weight: 700; }
+    .count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    /* 4-Tab View Toggle */
+    .view-toggle {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 10px;
+      gap: 2px;
+    }
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 4px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .view-toggle button.active {
+      background: var(--accent-dark);
+      color: #fff;
+    }
+
+    input[type="search"], select, input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .filters { display: flex; gap: 8px; margin-top: 8px; }
+    .filters select { flex: 1; font-size: 13px; padding: 8px 10px; }
+
+    /* Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-top: 8px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    main { padding: 14px 16px; }
+
+    /* Card View */
+    .cards-grid { display: grid; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .move-title { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .move-id { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .move-name { font-size: 16px; font-weight: 700; }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .badge.uncat { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+    .badge.skill { background: rgba(34, 197, 94, 0.14); color: var(--ok); }
+    .scenario { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .steps { display: grid; gap: 6px; font-size: 13px; line-height: 1.4; color: #e2e8f0; margin-bottom: 10px; }
+    .step-label { color: var(--accent); font-weight: 600; }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      gap: 10px;
+    }
+    .footer-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-link { color: var(--ok); text-decoration: none; font-weight: 600; white-space: nowrap; }
+    .pending { color: var(--warn); font-style: italic; }
+    .diagram-btn {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .edit-btn {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Sheet (Table) View */
+    .sheet-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+    }
+    table {
+      width: 100%;
+      min-width: 920px;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .sheet-wrap th:nth-child(4),
+    .sheet-wrap td:nth-child(4) {
+      min-width: 280px;
+      width: 34%;
+    }
+    th {
+      text-align: left;
+      padding: 10px;
+      background: #0b1220;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.4px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.35;
+    }
+    tr:nth-child(even) td { background: var(--card-alt); }
+    tr:last-child td { border-bottom: none; }
+    .tbl-actions { display: flex; gap: 6px; white-space: nowrap; }
+
+    /* Builder View */
+    .builder-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .builder-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .builder-title h2 { font-size: 16px; }
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .preset-btn {
+      background: var(--card-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .pick-list {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-alt);
+      margin-top: 8px;
+    }
+    .pick-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .pick-item:last-child { border-bottom: none; }
+    .pick-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-dark);
+      flex-shrink: 0;
+    }
+    .pick-info { flex: 1; font-size: 13px; }
+    .pick-sub { font-size: 11px; color: var(--muted); }
+
+    /* Field Mode View */
+    .session-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .session-card:hover { border-color: var(--accent); }
+    .setup-banner {
+      background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%);
+      border: 1px solid var(--accent-dark);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .setup-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+    .setup-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .setup-box span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+    .back-btn {
+      background: transparent;
+      color: var(--accent);
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+
+    /* Queue Bar */
+    .queue-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .queue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .queue-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .queue-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .queue-chip.active {
+      border-color: var(--accent);
+      background: var(--accent-dark);
+      color: #fff;
+    }
+    .queue-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Interval Timer Widget */
+    .timer-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+    }
+    .timer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .timer-phase {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+    }
+    .timer-phase.work { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
+    .timer-phase.rest { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
+    .timer-phase.done { background: rgba(56, 189, 248, 0.25); color: var(--accent); }
+    .timer-display {
+      font-size: 38px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      letter-spacing: 1px;
+      margin: 6px 0 10px;
+    }
+    .timer-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .timer-inputs label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .timer-inputs input {
+      padding: 6px 8px;
+      font-size: 13px;
+      text-align: center;
+    }
+    .timer-controls {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* FAB & Modals */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      z-index: 30;
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 16px 26px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal h2 { font-size: 17px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent-dark); color: #fff; }
+    .btn-cancel { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Diagram Zoom Lightbox Modal */
+    .img-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px;
+      z-index: 100;
+    }
+    .img-modal.open { display: flex; }
+    .img-modal img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .img-fallback {
+      color: var(--accent);
+      font-size: 13px;
+      text-decoration: underline;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 40px 16px; font-size: 14px; }
+  .queue-bar-compact {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.queue-bar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.queue-bar-list {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #1f2937;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.session-search-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>Soccer Training Playbook</h1>
+    <span class="count" id="count">Loading…</span>
+  </div>
+  <div class="view-toggle">
+    <button id="btnPlaybook" class="active" onclick="setView('playbook')">Playbook</button>
+    <button id="btnBuilder" onclick="setView('builder')">Builder</button>
+    <button id="btnField" onclick="setView('field')">Field Mode</button>
+    <button id="btnSheet" onclick="setView('sheet')">Sheet</button>
+  </div>
+
+  <div id="moveFilters">
+    <input type="search" id="search" placeholder="Search moves, ID, steps, or defender…" oninput="render()">
+    <div class="chips" id="skillChips">
+      <button class="chip active" onclick="setSkillFilter('')">All</button>
+      <button class="chip" onclick="setSkillFilter('1v1 Move')">1v1 Move</button>
+      <button class="chip" onclick="setSkillFilter('Ball Mastery')">Ball Mastery</button>
+      <button class="chip" onclick="setSkillFilter('Shooting')">Shooting</button>
+    </div>
+    <div class="filters">
+      <select id="catFilter" onchange="render()">
+        <option value="">All Categories</option>
+      </select>
+      <select id="scenFilter" onchange="render()">
+        <option value="">All Scenarios</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <div class="empty">Loading your playbook…</div>
+</main>
+
+<button class="fab" id="fabBtn" onclick="openAddModal()">+ Add Move</button>
+
+<!-- Add / Edit Move Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Add New Move</h2>
+      <button class="btn-danger" id="deleteBtn" style="display:none;" onclick="handleDelete()">Delete</button>
+    </div>
+    <input type="hidden" id="mId">
+    <div class="field">
+      <label>Move Name *</label>
+      <input type="text" id="mName" placeholder="e.g., La Croqueta">
+    </div>
+    <div class="field">
+      <label>Skill Type</label>
+      <select id="mSkillType">
+        <option value="1v1 Move">1v1 Move</option>
+        <option value="Ball Mastery">Ball Mastery</option>
+        <option value="Shooting">Shooting</option>
+        <option value="Warm-Up">Warm-Up</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <input type="text" id="mCat" list="catOptions" placeholder="Pick or type a category…">
+      <datalist id="catOptions"></datalist>
+    </div>
+    <div class="field">
+      <label>Defender Scenario</label>
+      <input type="text" id="mScen" list="scenOptions" placeholder="Pick or type a scenario…">
+      <datalist id="scenOptions"></datalist>
+    </div>
+    <div class="field">
+      <label>Step 1</label>
+      <textarea id="mStep1" rows="2" placeholder="Setup touch or feint…"></textarea>
+    </div>
+    <div class="field">
+      <label>Step 2</label>
+      <textarea id="mStep2" rows="2" placeholder="Exit touch / acceleration…"></textarea>
+    </div>
+    <div class="field">
+      <label>Video Link (Drive / YouTube / IG URL or Pending)</label>
+      <input type="text" id="mVideo" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label>Tactical Diagram (Google Drive Link)</label>
+      <input type="text" id="mDiagram" placeholder="https://drive.google.com/file/d/.../view">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="handleSave()">Save to Sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Diagram Zoom Lightbox -->
+<div class="img-modal" id="imgModal" onclick="this.classList.remove('open')">
+  <img id="imgModalPic" src="" alt="Tactical Diagram">
+  <a id="imgModalLink" class="img-fallback" href="#" target="_blank" onclick="event.stopPropagation()">Open diagram in Drive ↗</a>
+</div>
+
+<script>
+  const SESSION_CATEGORIES = ['Shooting', 'Dribbling', 'Turns', 'Touch', '1v1'];
+
+  let moves = [];
+  let setups = [];
+  let sessions = [];
+  let currentView = 'playbook';
+  let activeSkillFilter = '';
+  let activeSessionCat = '';
+  let activeFieldSessionId = null;
+
+  // Multi-session Training Queue state
+  let trainingQueue = [];
+try {
+  trainingQueue = JSON.parse(localStorage.getItem('trainingQueue') || '[]');
+} catch (e) {
+  trainingQueue = [];
+}
+function saveTrainingQueue() {
+  try {
+    localStorage.setItem('trainingQueue', JSON.stringify(trainingQueue));
+  } catch (e) {}
+}
+  let queueIndex = 0;
+
+  // Builder state
+  let builderId = '';
+  let builderName = '';
+  let builderCategory = '1v1';
+  let builderSetupId = '';
+  let builderFormat = '40s work / 20s rest x 4 rounds';
+  let builderNotes = '';
+  let builderSelectedIds = new Set();
+  let builderSkillFilter = '';
+  let builderSearch = '';
+
+  // Interval Timer state
+  let timerInterval = null;
+  let timerRunning = false;
+  let timerPhase = 'work'; // 'work' | 'rest' | 'done'
+  let timerWorkSec = 40;
+  let timerRestSec = 20;
+  let timerTotalRounds = 4;
+  let timerCurrentRound = 1;
+  let timerRemaining = 40;
+
+  let audioCtx = null;
+
+  function unlockAudio() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0.001;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.05);
+  }
+function playBeep(freq = 880, duration = 220) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && AudioCtx) audioCtx = new AudioCtx();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx) {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, now);
+        const dur = duration / 1000;
+        gain.gain.setValueAtTime(1.0, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+    } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  function parseFormatToTimer(fmt) {
+    const s = String(fmt || '').toLowerCase();
+    let work = 40, rest = 20, rounds = 4;
+    const wrMatch = s.match(/(\d+)\s*s[^\d]+(\d+)\s*s/);
+    if (wrMatch) {
+      work = parseInt(wrMatch[1], 10);
+      rest = parseInt(wrMatch[2], 10);
+    } else {
+      const singleSec = s.match(/(\d+)\s*s\b/);
+      if (singleSec) work = parseInt(singleSec[1], 10);
+    }
+    const rMatch = s.match(/x\s*(\d+)|(\d+)\s*(?:x|rounds?|sets?)/);
+    if (rMatch) rounds = parseInt(rMatch[1] || rMatch[2], 10);
+    return { work, rest, rounds };
+  }
+
+  function initTimerForSession(fmt) {
+    stopTimer();
+    const p = parseFormatToTimer(fmt);
+    timerWorkSec = p.work;
+    timerRestSec = p.rest;
+    timerTotalRounds = p.rounds;
+    timerCurrentRound = 1;
+    timerPhase = 'work';
+    timerRemaining = timerWorkSec;
+  }
+
+  function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+    timerRunning = false;
+  }
+
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, '0')}`;
+  }
+
+  function updateTimerDOM() {
+    const disp = document.getElementById('timerDisplay');
+    const phaseEl = document.getElementById('timerPhase');
+    const roundEl = document.getElementById('timerRound');
+    const btn = document.getElementById('timerStartBtn');
+    if (!disp) return;
+
+    disp.textContent = formatMMSS(timerRemaining);
+    if (phaseEl) {
+      phaseEl.className = `timer-phase ${timerPhase}`;
+      phaseEl.textContent = timerPhase === 'work' ? 'WORK' : (timerPhase === 'rest' ? 'REST' : 'DONE');
+    }
+    if (roundEl) roundEl.textContent = `Round ${timerCurrentRound} / ${timerTotalRounds}`;
+    if (btn) btn.textContent = timerRunning ? 'Pause' : (timerPhase === 'done' ? 'Restart' : 'Start');
+  }
+let timerEndAt = null;
+  function toggleTimer() {
+    if (timerPhase === 'done') resetTimer();
+    if (timerRunning) {
+      stopTimer();
+      updateTimerDOM();
+      return;
+    }
+  unlockAudio();
+    timerRunning = true;
+    timerEndAt = Date.now() + (timerRemaining * 1000);
+    updateTimerDOM();
+    timerInterval = setInterval(() => {
+      timerRemaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+      if (timerRemaining <= 0) {
+        if (timerPhase === 'work') {
+          if (timerRestSec > 0 && timerCurrentRound < timerTotalRounds) {
+            timerPhase = 'rest';
+            timerRemaining = timerRestSec;
+            timerEndAt = Date.now() + (timerRemaining * 1000);
+            playBeep(520, 220);
+          } else if (timerCurrentRound < timerTotalRounds) {
+            timerCurrentRound++;
+            timerRemaining = timerWorkSec;
+            timerEndAt = Date.now() + (timerRemaining * 1000);
+            playBeep(880, 200);
+          } else {
+            timerPhase = 'done';
+            timerRemaining = 0;
+            timerEndAt = null;
+            stopTimer();
+            playBeep(1040, 400);
+          }
+        } else if (timerPhase === 'rest') {
+          
+          timerCurrentRound++;
+          timerPhase = 'work';
+          timerRemaining = timerWorkSec;
+          timerEndAt = Date.now() + (timerRemaining * 1000);
+          playBeep(880, 220);
+        }
+      }
+      updateTimerDOM();
+    }, 1000);
+  }
+
+  function resetTimer() {
+    stopTimer();
+    timerCurrentRound = 1;
+    timerPhase = 'work';
+    timerRemaining = timerWorkSec;
+    updateTimerDOM();
+  }
+
+  function updateTimerSetting(field, val) {
+    const num = Math.max(field === 'rest' ? 0 : 1, parseInt(val, 10) || 0);
+    if (field === 'work') timerWorkSec = num;
+    if (field === 'rest') timerRestSec = num;
+    if (field === 'rounds') timerTotalRounds = num;
+    resetTimer();
+  }
+
+  function setView(mode) {
+    stopTimer();
+    currentView = mode;
+    document.getElementById('btnPlaybook').classList.toggle('active', mode === 'playbook');
+    document.getElementById('btnBuilder').classList.toggle('active', mode === 'builder');
+    document.getElementById('btnField').classList.toggle('active', mode === 'field');
+    document.getElementById('btnSheet').classList.toggle('active', mode === 'sheet');
+
+    const showMoveFilters = (mode === 'playbook' || mode === 'sheet');
+    document.getElementById('moveFilters').style.display = showMoveFilters ? 'block' : 'none';
+    document.getElementById('fabBtn').style.display = showMoveFilters ? 'block' : 'none';
+
+    if (mode !== 'field') activeFieldSessionId = null;
+    render();
+  }
+
+  function setSkillFilter(val) {
+    activeSkillFilter = val;
+    document.querySelectorAll('#skillChips .chip').forEach(btn => {
+      const label = btn.textContent === 'All' ? '' : btn.textContent;
+      btn.classList.toggle('active', label === val);
+    });
+    render();
+  }
+
+  function loadAll() {
+    google.script.run
+      .withSuccessHandler(data => {
+        moves = data.moves || [];
+        setups = data.setups || [];
+        sessions = data.sessions || [];
+        populateFilters();
+        render();
+      })
+      .withFailureHandler(err => {
+        document.getElementById('content').innerHTML =
+          `<div class="empty">Error loading data: ${escapeHtml(err.message)}</div>`;
+      })
+      .getAllData();
+  }
+
+  function populateFilters() {
+    const cats = [...new Set(moves.map(m => m.category).filter(Boolean))].sort();
+    const scens = [...new Set(moves.map(m => m.scenario).filter(Boolean))].sort();
+
+    document.getElementById('catFilter').innerHTML = '<option value="">All Categories</option>' +
+      cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    document.getElementById('scenFilter').innerHTML = '<option value="">All Scenarios</option>' +
+      scens.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+    document.getElementById('catOptions').innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">`).join('');
+    document.getElementById('scenOptions').innerHTML = scens.map(s => `<option value="${escapeHtml(s)}">`).join('');
+  }
+
+  function videoBadgeHtml(video) {
+    const isUrl = /^https?:\/\//i.test(video);
+    if (isUrl) return `<a class="btn-link" href="${escapeHtml(video)}" target="_blank" rel="noopener noreferrer">▶ Watch</a>`;
+    if (video) return `<span class="pending">${escapeHtml(video)}</span>`;
+    return `<span class="pending">—</span>`;
+  }
+
+  function diagramBtnHtml(url, rawUrl, label) {
+    if (!url) return '';
+    return `<button class="diagram-btn" onclick="openImg('${escapeHtml(url)}', '${escapeHtml(rawUrl || url)}')">${label || '📐 Diagram'}</button>`;
+  }
+
+  function findSetup(setupId) {
+    return setups.find(s => s.id === setupId || s.name.toLowerCase() === String(setupId || '').toLowerCase()) || null;
+  }
+
+  function renderMoveCard(m, showEdit = true) {
+    const isUncat = !m.category || m.category.toLowerCase() === 'uncategorized';
+    return `
+      <div class="card">
+        <div class="card-top">
+          <div class="move-title">
+            <span class="move-id">${escapeHtml(m.id)}</span>
+            <span class="move-name">${escapeHtml(m.name)}</span>
+          </div>
+          <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+            ${m.skillType ? `<span class="badge skill">${escapeHtml(m.skillType)}</span>` : ''}
+            <span class="badge ${isUncat ? 'uncat' : ''}">${escapeHtml(m.category || 'Uncategorized')}</span>
+          </div>
+        </div>
+        ${m.scenario ? `<div class="scenario">Defender: ${escapeHtml(m.scenario)}</div>` : ''}
+        <div class="steps">
+          <div><span class="step-label">1.</span> ${escapeHtml(m.step1 || '—')}</div>
+          <div><span class="step-label">2.</span> ${escapeHtml(m.step2 || '—')}</div>
+        </div>
+        <div class="card-footer">
+          <div class="footer-left">
+            ${videoBadgeHtml(m.video)}
+            ${diagramBtnHtml(m.diagram, m.diagramRaw)}
+          </div>
+          ${showEdit ? `<button class="edit-btn" onclick="openEditModal('${escapeHtml(m.id)}')">Edit</button>` : ''}
+        </div>
+      </div>`;
+  }
+
+  function render() {
+    if (currentView === 'builder') { renderBuilder(); return; }
+    if (currentView === 'field') { renderFieldMode(); return; }
+
+    const q = document.getElementById('search').value.trim().toLowerCase();
+    const cat = document.getElementById('catFilter').value;
+    const scen = document.getElementById('scenFilter').value;
+
+    const filtered = moves.filter(m => {
+      if (activeSkillFilter && (m.skillType || '1v1 Move') !== activeSkillFilter) return false;
+      if (cat && m.category !== cat) return false;
+      if (scen && m.scenario !== scen) return false;
+      if (q) {
+        const hay = `${m.id} ${m.name} ${m.category} ${m.skillType} ${m.scenario} ${m.step1} ${m.step2}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    document.getElementById('count').textContent = `${filtered.length} of ${moves.length} moves`;
+    const container = document.getElementById('content');
+
+    if (!filtered.length) {
+      container.innerHTML = '<div class="empty">No matching moves found.</div>';
+      return;
+    }
+
+    if (currentView === 'sheet') {
+      const rows = filtered.map(m => {
+        const isUncat = !m.category || m.category.toLowerCase() === 'uncategorized';
+        const diagCell = m.diagram ? diagramBtnHtml(m.diagram, m.diagramRaw) : '<span class="pending">—</span>';
+        return `
+          <tr>
+            <td><span class="badge ${isUncat ? 'uncat' : ''}">${escapeHtml(m.category || 'Uncategorized')}</span></td>
+            <td>${escapeHtml(m.scenario || '—')}</td>
+            <td><span class="move-id">${escapeHtml(m.id)}</span><br><strong>${escapeHtml(m.name)}</strong></td>
+            <td><span class="step-label">1.</span> ${escapeHtml(m.step1 || '—')}<br><span class="step-label">2.</span> ${escapeHtml(m.step2 || '—')}</td>
+            <td>${diagCell}</td>
+            <td>${videoBadgeHtml(m.video)}</td>
+            <td class="tbl-actions">
+              <button class="edit-btn" onclick="openEditModal('${escapeHtml(m.id)}')">Edit</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="sheet-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Defender Scenario</th>
+                <th>Move</th>
+                <th>Steps</th>
+                <th>Diagram</th>
+                <th>Video</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = `<div class="cards-grid">` + filtered.map(m => renderMoveCard(m, true)).join('') + `</div>`;
+  }
+
+  /* ================= BUILDER VIEW ================= */
+  function startNewSession() {
+    builderId = '';
+    builderName = '';
+    builderCategory = '1v1';
+    builderSetupId = setups.length ? setups[0].id : '';
+    builderFormat = '40s work / 20s rest x 4 rounds';
+    builderNotes = '';
+    builderSelectedIds = new Set();
+    renderBuilder();
+  }
+
+  function editSessionInBuilder(sessionId) {
+    const s = sessions.find(x => x.id === sessionId);
+    if (!s) return;
+    builderId = s.id;
+    builderName = s.name;
+    builderCategory = s.category || '1v1';
+    builderSetupId = s.setupId;
+    builderFormat = s.format;
+    builderNotes = s.notes;
+    builderSelectedIds = new Set(
+      (s.moveIdsRaw || '').split(',').map(x => x.trim()).filter(Boolean)
+    );
+    setView('builder');
+  }
+
+  function setBuilderSkillFilter(val) {
+    builderSkillFilter = val;
+    renderBuilder();
+  }
+
+  function setBuilderFormat(fmt) {
+    builderFormat = fmt;
+    const el = document.getElementById('bFormat');
+    if (el) el.value = fmt;
+  }
+
+  function toggleMovePick(id) {
+    if (builderSelectedIds.has(id)) builderSelectedIds.delete(id);
+    else builderSelectedIds.add(id);
+    renderBuilder();
+  }
+
+  function moveBuilderItem(index, direction) {
+    const arr = Array.from(builderSelectedIds);
+    const newIndex = index + direction;
+    if (newIndex < 0 || newIndex >= arr.length) return;
+    const temp = arr[index];
+    arr[index] = arr[newIndex];
+    arr[newIndex] = temp;
+    builderSelectedIds = new Set(arr);
+    renderBuilder();
+  }
+
+  function renderBuilder() {
+    document.getElementById('count').textContent = `${sessions.length} saved sessions`;
+    const setupOpts = setups.map(s =>
+      `<option value="${escapeHtml(s.id)}" ${builderSetupId === s.id ? 'selected' : ''}>${escapeHtml(s.name || s.id)} (${escapeHtml(s.cones || '')})</option>`
+    ).join('');
+
+    const pickMoves = moves.filter(m => {
+      if (builderSkillFilter && (m.skillType || '1v1 Move') !== builderSkillFilter) return false;
+      if (builderSearch) {
+        const hay = `${m.id} ${m.name} ${m.category} ${m.skillType}`.toLowerCase();
+        if (!hay.includes(builderSearch.toLowerCase())) return false;
+      }
+      return true;
+    });
+
+    const pickListHtml = pickMoves.map(m => `
+      <label class="pick-item">
+        <input type="checkbox" ${builderSelectedIds.has(m.id) ? 'checked' : ''} onchange="toggleMovePick('${escapeHtml(m.id)}')">
+        <div class="pick-info">
+          <strong>${escapeHtml(m.name)}</strong> <span class="move-id">${escapeHtml(m.id)}</span>
+          <div class="pick-sub">${escapeHtml(m.skillType || '1v1 Move')} · ${escapeHtml(m.category)}</div>
+        </div>
+      </label>`).join('') || `<div class="empty" style="padding:16px;">No moves match filter.</div>`;
+
+    const selectedOrderHtml = Array.from(builderSelectedIds).map((id, idx) => {
+      const m = moves.find(x => x.id === id);
+      const label = m ? `${escapeHtml(m.name)} (${escapeHtml(m.id)})` : escapeHtml(id);
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; margin-bottom:6px; background:rgba(255,255,255,0.06); border-radius:8px;">
+          <span style="font-size:13px;"><strong>${idx + 1}.</strong> ${label}</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn btn-cancel" style="padding:4px 8px; font-size:12px;"
+              onclick="moveBuilderItem(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.35;padding:4px 8px;font-size:12px;"' : ''}>▲</button>
+            <button type="button" class="btn btn-cancel" style="padding:4px 8px; font-size:12px;"
+              onclick="moveBuilderItem(${idx}, 1)" ${idx === builderSelectedIds.size - 1 ? 'disabled style="opacity:0.35;padding:4px 8px;font-size:12px;"' : ''}>▼</button>
+            <button type="button" class="btn btn-cancel" style="padding:4px 8px; font-size:12px;"
+              onclick="toggleMovePick('${escapeHtml(id)}')">×</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('content').innerHTML = `
+      <div class="builder-panel">
+        <div class="builder-title">
+          <h2>${builderId ? `Editing ${escapeHtml(builderId)}` : 'New Custom Session'}</h2>
+          ${builderId ? `<button class="btn-danger" onclick="handleDeleteSession('${escapeHtml(builderId)}')">Delete</button>` : ''}
+        </div>
+        <div class="field">
+          <label>Session Name *</label>
+          <input type="text" id="bName" value="${escapeHtml(builderName)}" placeholder="e.g., Tuesday Quick Touch" oninput="builderName=this.value">
+        </div>
+        <div class="field">
+          <label>Session Category</label>
+          <select id="bCat" onchange="builderCategory=this.value">
+            ${SESSION_CATEGORIES.map(c =>
+              `<option value="${c}" ${builderCategory === c ? 'selected' : ''}>${c}</option>`
+            ).join('')}
+          </select>
+        </div>
+        ${builderSelectedIds.size ? `
+          <div class="field">
+            <label>Selected Order (${builderSelectedIds.size})</label>
+            ${selectedOrderHtml}
+          </div>
+        ` : ''}
+        <div class="field">
+          <label>Setup (Cone Formation)</label>
+          <select id="bSetup" onchange="builderSetupId=this.value">
+            ${setupOpts || '<option value="">Add setups in Setups tab</option>'}
+          </select>
+        </div>
+        <div class="field">
+          <label>Work / Rest Format</label>
+          <div class="preset-row">
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('40s work / 20s rest x 4 rounds')">40s/20s × 4</button>
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('30s work / 30s rest x 4 rounds')">30s/30s × 4</button>
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('45s work / 15s rest x 4 rounds')">45s/15s × 4</button>
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('10 balls/foot x 2 (gather rest)')">10/ft × 2 (gather)</button>
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('10 balls/foot x 1 (gather rest)')">10/ft × 1 (gather)</button>
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('8 balls/foot x 2 (max power)')">8/ft × 2 (power)</button>
+          </div>
+          <input type="text" id="bFormat" value="${escapeHtml(builderFormat)}" oninput="builderFormat=this.value">
+        </div>
+        <div class="field">
+          <label>Pick Moves (<span id="bSelCount">${builderSelectedIds.size}</span> selected)</label>
+          <input type="search" placeholder="Filter moves to add…" value="${escapeHtml(builderSearch)}"
+                 oninput="builderSearch=this.value; renderBuilder();">
+          <div class="chips">
+            ${['', '1v1 Move', 'Ball Mastery', 'Shooting'].map(st =>
+              `<button type="button" class="chip ${builderSkillFilter === st ? 'active' : ''}" onclick="setBuilderSkillFilter('${st}')">${st || 'All'}</button>`
+            ).join('')}
+          </div>
+          <div class="pick-list">${pickListHtml}</div>
+        </div>
+        <div class="field">
+          <label>Coaching Notes / Video Link</label>
+          <textarea id="bNotes" rows="2" placeholder="Paste a YouTube/IG link or quick cue…" oninput="builderNotes=this.value">${escapeHtml(builderNotes)}</textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-cancel" onclick="startNewSession()">Clear</button>
+          <button class="btn btn-primary" id="saveSessionBtn" onclick="handleSaveSession()">Save Session</button>
+        </div>
+      </div>`;
+  }
+
+  function handleSaveSession() {
+    const name = (builderName || document.getElementById('bName').value).trim();
+    if (!name) { alert('Session Name is required.'); return; }
+
+    const btn = document.getElementById('saveSessionBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    const payload = {
+      id: builderId,
+      name,
+      category: builderCategory || document.getElementById('bCat').value || '',
+      setupId: builderSetupId || (document.getElementById('bSetup').value || ''),
+      moveIdsRaw: Array.from(builderSelectedIds).join(', '),
+      format: builderFormat || document.getElementById('bFormat').value.trim(),
+      notes: builderNotes || document.getElementById('bNotes').value.trim()
+    };
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.textContent = 'Save Session';
+        startNewSession();
+        loadAll();
+        activeFieldSessionId = res.id;
+        setView('field');
+      })
+      .withFailureHandler(err => {
+        alert('Error saving session: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Save Session';
+      })
+      .saveSession(payload);
+  }
+
+  function handleDeleteSession(id) {
+    if (!confirm(`Delete session ${id} from Sessions tab?`)) return;
+    google.script.run
+      .withSuccessHandler(() => {
+        startNewSession();
+        loadAll();
+      })
+      .withFailureHandler(err => alert('Error deleting session: ' + err.message))
+      .deleteSession(id);
+  }
+
+  /* ================= TRAINING QUEUE HELPERS ================= */
+  function toggleQueueSession(sessionId) {
+    const idx = trainingQueue.indexOf(sessionId);
+    if (idx === -1) trainingQueue.push(sessionId);
+    else trainingQueue.splice(idx, 1);
+    if (queueIndex >= trainingQueue.length) queueIndex = 0;
+    function toggleQueueSession(sessionId) {
+    const idx = trainingQueue.indexOf(sessionId);
+    if (idx === -1) trainingQueue.push(sessionId);
+    else trainingQueue.splice(idx, 1);
+    if (queueIndex >= trainingQueue.length) queueIndex = 0;
+    saveTrainingQueue();
+    renderFieldMode();
+  }
+    renderFieldMode();
+  }
+
+  function startQueueBlock(index) {
+    if (!trainingQueue.length) return;
+    queueIndex = Math.max(0, Math.min(index, trainingQueue.length - 1));
+    openFieldSession(trainingQueue[queueIndex]);
+  }
+
+  function prevQueueBlock() {
+    if (queueIndex > 0) startQueueBlock(queueIndex - 1);
+  }
+
+  function nextQueueBlock() {
+    if (queueIndex < trainingQueue.length - 1) startQueueBlock(queueIndex + 1);
+  }
+
+  function clearTrainingQueue() {
+    trainingQueue = [];
+    queueIndex = 0;
+    saveTrainingQueue();
+    renderFieldMode();
+  }
+function logSessionRep(sessionId) {
+    const moveSel = document.getElementById('logMoveSel');
+    const countEl = document.getElementById('logCount');
+    const noteEl = document.getElementById('logNote');
+    const statusEl = document.getElementById('logStatus');
+    const btn = document.getElementById('logBtn');
+
+    const countVal = countEl ? countEl.value.trim() : '';
+    if (!countVal) {
+      if (statusEl) { statusEl.style.color = 'var(--warn)'; statusEl.textContent = 'Enter a count first.'; }
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    const payload = {
+      sessionId: sessionId,
+      moveLabel: moveSel ? moveSel.value : '',
+      metric: `${timerWorkSec}s`,
+      count: countVal,
+      notes: noteEl ? noteEl.value.trim() : ''
+    };
+
+    google.script.run
+      .withSuccessHandler(() => {
+        btn.disabled = false;
+        btn.textContent = 'Log';
+        countEl.value = '';
+        if (noteEl) noteEl.value = '';
+        if (statusEl) {
+          statusEl.style.color = 'var(--ok)';
+          statusEl.textContent = `Logged ${payload.count} (${payload.metric}) ✓`;
+          setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 3000);
+        }
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.textContent = 'Log';
+        if (statusEl) {
+          statusEl.style.color = 'var(--danger)';
+          statusEl.textContent = 'Error: ' + err.message;
+        }
+      })
+      .saveLogEntry(payload);
+  }
+let queueExpanded = false;
+let sessionSearch = '';
+let sessionTypeFilter = 'All';
+
+function toggleQueuePanel() {
+  queueExpanded = !queueExpanded;
+  renderFieldMode();
+}
+
+function setSessionFilter(type) {
+  sessionTypeFilter = type;
+  renderFieldMode();
+} 
+  /* ================= FIELD MODE VIEW ================= */
+  function openFieldSession(sessionId) {
+    activeFieldSessionId = sessionId;
+    const qPos = trainingQueue.indexOf(sessionId);
+    if (qPos !== -1) queueIndex = qPos;
+    const s = sessions.find(x => x.id === sessionId);
+    initTimerForSession(s ? s.format : '');
+    renderFieldMode();
+  }
+
+  function renderFieldMode() {
+    const container = document.getElementById('content');
+
+    if (activeFieldSessionId) {
+      const s = sessions.find(x => x.id === activeFieldSessionId);
+      if (!s) { activeFieldSessionId = null; renderFieldMode(); return; }
+
+      const setup = findSetup(s.setupId);
+      const tokens = (s.moveIdsRaw || '').split(',').map(t => t.trim()).filter(Boolean);
+      const matchedMoves = tokens.map(id => moves.find(m => m.id === id)).filter(Boolean);
+      const hasRawText = tokens.length > 0 && matchedMoves.length === 0;
+      const inQueue = trainingQueue.length > 0 && trainingQueue.includes(s.id);
+
+      document.getElementById('count').textContent = `${matchedMoves.length} moves`;
+
+      const queueBannerHtml = inQueue ? `
+        <div class="queue-card" style="margin-bottom:10px;">
+          <div class="queue-nav" style="margin-top:0; padding-top:0; border-top:none;">
+            <button type="button" class="btn btn-cancel" style="flex:0 0 auto; padding:6px 12px; font-size:12px;"
+              onclick="prevQueueBlock()" ${queueIndex === 0 ? 'disabled style="opacity:0.35;"' : ''}>← Prev</button>
+            <span style="font-size:12px; font-weight:700;">Block ${queueIndex + 1} of ${trainingQueue.length}</span>
+            <button type="button" class="btn btn-primary" style="flex:0 0 auto; padding:6px 12px; font-size:12px;"
+              onclick="nextQueueBlock()" ${queueIndex === trainingQueue.length - 1 ? 'disabled style="opacity:0.35;"' : ''}>Next Block →</button>
+          </div>
+        </div>` : '';
+
+      container.innerHTML = `
+        <button class="back-btn" onclick="stopTimer(); activeFieldSessionId=null; renderFieldMode();">← All Sessions</button>
+        ${queueBannerHtml}
+        <div class="setup-banner">
+          <div class="card-top">
+            <div>
+              <span class="move-id">${escapeHtml(s.id)}</span>
+              ${s.category ? `<span class="badge" style="margin-left:6px;">${escapeHtml(s.category)}</span>` : ''}
+              <h2 style="font-size:19px; margin-top:4px;">${escapeHtml(s.name)}</h2>
+            </div>
+            <button class="edit-btn" onclick="editSessionInBuilder('${escapeHtml(s.id)}')">Edit</button>
+          </div>
+          <div class="setup-meta">
+            <div class="setup-box">
+              <span>Setup</span>
+              <strong>${escapeHtml(setup ? setup.name : (s.setupId || '—'))}</strong>
+            </div>
+            <div class="setup-box">
+              <span>Cones Needed</span>
+              <strong>${escapeHtml(setup ? (setup.cones || '—') : '—')}</strong>
+            </div>
+            <div class="setup-box" style="grid-column: span 2;">
+              <span>Spacing</span>
+              <strong>${escapeHtml(setup ? (setup.spacing || '—') : '—')}</strong>
+            </div>
+            <div class="setup-box" style="grid-column: span 2;">
+              <span>Format</span>
+              <strong>${escapeHtml(s.format || '—')}</strong>
+            </div>
+          </div>
+
+          <div class="timer-card">
+            <div class="timer-top">
+              <span id="timerPhase" class="timer-phase ${timerPhase}">${timerPhase.toUpperCase()}</span>
+              <span id="timerRound" class="pick-sub">Round ${timerCurrentRound} / ${timerTotalRounds}</span>
+            </div>
+            <div id="timerDisplay" class="timer-display">${formatMMSS(timerRemaining)}</div>
+            <div class="timer-inputs">
+              <div>
+                <label>Work (s)</label>
+                <input type="number" min="5" value="${timerWorkSec}" onchange="updateTimerSetting('work', this.value)">
+              </div>
+              <div>
+                <label>Rest (s)</label>
+                <input type="number" min="0" value="${timerRestSec}" onchange="updateTimerSetting('rest', this.value)">
+              </div>
+              <div>
+                <label>Rounds</label>
+                <input type="number" min="1" value="${timerTotalRounds}" onchange="updateTimerSetting('rounds', this.value)">
+              </div>
+            </div>
+            <div class="timer-controls">
+              <button class="btn btn-primary" id="timerStartBtn" onclick="toggleTimer()">${timerRunning ? 'Pause' : 'Start'}</button>
+              <button class="btn btn-cancel" onclick="resetTimer()">Reset</button>
+              <button class="btn btn-cancel" type="button" onclick="unlockAudio(); playBeep(880, 250);">Test 🔊</button>
+            </div>
+            <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+              <div style="display:grid; grid-template-columns: 1fr 74px 66px; gap:6px; align-items:center;">
+                <select id="logMoveSel" style="padding:7px 8px; font-size:12px;">
+                  <option value="Full Session">Full Session</option>
+                  ${matchedMoves.map(m => `<option value="${escapeHtml(m.id + ' - ' + m.name)}">${escapeHtml(m.id + ' - ' + m.name)}</option>`).join('')}
+                </select>
+                <input type="number" id="logCount" min="0" placeholder="Reps" style="padding:7px 8px; font-size:13px; text-align:center;">
+                <button type="button" class="btn btn-primary" id="logBtn" style="padding:7px 10px; font-size:12px;" onclick="logSessionRep('${escapeHtml(s.id)}')">Log</button>
+              </div>
+              <input type="text" id="logNote" placeholder="Optional note (e.g., left foot crisp)" style="margin-top:6px; padding:6px 8px; font-size:12px;">
+              <div id="logStatus" style="font-size:11px; margin-top:4px; min-height:14px;"></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            ${setup && setup.diagram ? diagramBtnHtml(setup.diagram, setup.diagramRaw, '📐 View Setup Diagram') : ''}
+            ${(() => {
+              const raw = String(s.notes || '');
+              const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
+              const sessionUrl = urlMatch ? urlMatch[0] : '';
+              return sessionUrl ? `<a class="diagram-btn" style="text-decoration:none; display:inline-block;" href="${escapeHtml(sessionUrl)}" target="_blank" rel="noopener noreferrer">▶ Watch Session Video</a>` : '';
+            })()}
+          </div>
+          ${(() => {
+            const raw = String(s.notes || '');
+            const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
+            const cleanNotes = urlMatch ? raw.replace(urlMatch[0], '').trim() : raw;
+            return cleanNotes ? `<div class="scenario" style="margin-top:10px; margin-bottom:0;"><strong>Cue:</strong> ${escapeHtml(cleanNotes)}</div>` : '';
+          })()}
+        </div>
+        <div class="cards-grid">
+          ${matchedMoves.length
+            ? matchedMoves.map(m => renderMoveCard(m, false)).join('')
+            : (hasRawText
+                ? `<div class="card"><div class="scenario" style="margin:0;"><strong>Drills:</strong> ${escapeHtml(s.moveIdsRaw)}</div></div>`
+                : `<div class="empty">No moves linked yet. Tap Edit to pick moves.</div>`)
+          }
+        </div>`;
+      return;
+    }
+
+    const filteredSessions = activeSessionCat
+      ? sessions.filter(s => (s.category || '').toLowerCase() === activeSessionCat.toLowerCase())
+      : sessions;
+
+    document.getElementById('count').textContent = `${filteredSessions.length} of ${sessions.length} sessions`;
+
+const queueCardHtml = trainingQueue.length ? `
+  <div class="queue-bar-compact">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <span style="font-size:13px; font-weight:700; color:#e5e7eb; letter-spacing:0.02em;">
+        Up Next (${trainingQueue.length})
+      </span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn btn-sm btn-primary" style="white-space:nowrap; padding:5px 12px;" onclick="startQueueBlock(0)">Start →</button>
+        <button type="button" class="edit-btn" style="white-space:nowrap; font-size:12px; padding:5px 10px;" onclick="clearTrainingQueue()">Clear</button>
+      </div>
+    </div>
+    <div class="queue-bar-list">
+      ${trainingQueue.map((sid, idx) => {
+        const item = sessions.find(x => x.id === sid);
+        if (!item) return '';
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:2px 0;">
+            <span><strong>${idx + 1}.</strong> ${escapeHtml(item.name || item.id)}</span>
+            <button type="button" class="edit-btn" style="font-size:11px; padding:2px 8px;" onclick="toggleQueueSession('${escapeHtml(item.id)}')">Remove</button>
+          </div>`;
+      }).join('')}
+    </div>
+  </div>` : '';
+
+    const sessionChipsHtml = `
+      <div class="chips" style="margin-top:0; margin-bottom:12px;">
+        ${['', ...SESSION_CATEGORIES].map(cat =>
+          `<button class="chip ${activeSessionCat === cat ? 'active' : ''}" onclick="activeSessionCat='${cat}'; renderFieldMode();">${cat || 'All'}</button>`
+        ).join('')}
+      </div>`;
+
+    if (!filteredSessions.length) {
+      container.innerHTML = queueCardHtml + sessionChipsHtml + `<div class="empty">No sessions in this category yet. Tap <strong>Builder</strong> to create one.</div>`;
+      return;
+    }
+
+    container.innerHTML = queueCardHtml + sessionChipsHtml + `<div class="cards-grid">` + filteredSessions.map(s => {
+      const setup = findSetup(s.setupId);
+      const count = (s.moveIdsRaw || '').split(',').filter(x => x.trim()).length;
+      return `
+        <div class="session-card" onclick="openFieldSession('${escapeHtml(s.id)}')">
+          <div class="card-top">
+            <div>
+              <span class="move-id">${escapeHtml(s.id)}</span>
+              <div class="move-name">${escapeHtml(s.name)}</div>
+            </div>
+            <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+              ${s.category ? `<span class="badge skill">${escapeHtml(s.category)}</span>` : ''}
+              <span class="badge">${escapeHtml(setup ? setup.name : (s.setupId || 'Setup'))}</span>
+            </div>
+          </div>
+          <div class="scenario" style="margin-bottom:4px;">${escapeHtml(s.format || 'No format set')}</div>
+         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+            <div class="pick-sub" style="margin:0;">${count} item${count === 1 ? '' : 's'} · Tap to open Field Mode →</div>
+            <button type="button" class="edit-btn" style="font-size:11px; padding:3px 8px;"
+              onclick="event.stopPropagation(); toggleQueueSession('${escapeHtml(s.id)}')">
+              ${trainingQueue.includes(s.id) ? '✓ Queued' : '+ Queue'}
+            </button>
+          </div>
+        </div>`;
+    }).join('') + `</div>`;
+  }
+
+  /* ================= MODALS ================= */
+  function openImg(url, rawUrl) {
+    document.getElementById('imgModalPic').src = url;
+    document.getElementById('imgModalLink').href = rawUrl || url;
+    document.getElementById('imgModal').classList.add('open');
+  }
+
+  function openAddModal() {
+    document.getElementById('modalTitle').textContent = 'Add New Move';
+    document.getElementById('deleteBtn').style.display = 'none';
+    ['mId', 'mName', 'mCat', 'mScen', 'mStep1', 'mStep2', 'mVideo', 'mDiagram']
+      .forEach(id => document.getElementById(id).value = '');
+    document.getElementById('mSkillType').value = '1v1 Move';
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function openEditModal(moveId) {
+    const m = moves.find(x => x.id === moveId);
+    if (!m) return;
+    document.getElementById('modalTitle').textContent = `Edit ${m.id}`;
+    document.getElementById('deleteBtn').style.display = 'inline-block';
+    document.getElementById('mId').value = m.id;
+    document.getElementById('mName').value = m.name;
+    document.getElementById('mSkillType').value = m.skillType || '1v1 Move';
+    document.getElementById('mCat').value = m.category;
+    document.getElementById('mScen').value = m.scenario;
+    document.getElementById('mStep1').value = m.step1;
+    document.getElementById('mStep2').value = m.step2;
+    document.getElementById('mVideo').value = m.video;
+    document.getElementById('mDiagram').value = m.diagramRaw || '';
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+
+  function handleSave() {
+    const name = document.getElementById('mName').value.trim();
+    if (!name) { alert('Move name is required.'); return; }
+
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    const payload = {
+      id: document.getElementById('mId').value.trim(),
+      name,
+      skillType: document.getElementById('mSkillType').value,
+      category: document.getElementById('mCat').value.trim() || 'Uncategorized',
+      scenario: document.getElementById('mScen').value.trim(),
+      step1: document.getElementById('mStep1').value.trim(),
+      step2: document.getElementById('mStep2').value.trim(),
+      video: document.getElementById('mVideo').value.trim(),
+      diagramRaw: document.getElementById('mDiagram').value.trim()
+    };
+
+    google.script.run
+      .withSuccessHandler(() => {
+        btn.disabled = false;
+        btn.textContent = 'Save to Sheet';
+        closeModal();
+        loadAll();
+      })
+      .withFailureHandler(err => {
+        alert('Error saving: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Save to Sheet';
+      })
+      .saveMove(payload);
+  }
+
+  function handleDelete() {
+    const id = document.getElementById('mId').value.trim();
+    if (!id || !confirm(`Delete move ${id} from Move Data Sheet?`)) return;
+
+    google.script.run
+      .withSuccessHandler(() => {
+        closeModal();
+        loadAll();
+      })
+      .withFailureHandler(err => alert('Error deleting: ' + err.message))
+      .deleteMove(id);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+  }
+
+  loadAll();
+</script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+</body>
+</html>
