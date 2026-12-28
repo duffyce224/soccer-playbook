@@ -1,0 +1,9 @@
+{
+  "name": "Soccer Training Playbook",
+  "short_name": "Playbook",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "orientation": "portrait"
+}
