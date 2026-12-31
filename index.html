@@ -3,6 +3,11 @@
 <head>
   <base target="_top">
  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+ <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Playbook"> 
   <style>
     :root {
       --bg: #0f172a;
@@ -1512,35 +1517,49 @@ function setSessionFilter(type) {
       return;
     }
 
-    const filteredSessions = activeSessionCat
-      ? sessions.filter(s => (s.category || '').toLowerCase() === activeSessionCat.toLowerCase())
-      : sessions;
+    const q = (sessionSearch || '').trim().toLowerCase();
+    const filteredSessions = sessions.filter(s => {
+      if (activeSessionCat && (s.category || '').toLowerCase() !== activeSessionCat.toLowerCase()) return false;
+      if (q) {
+        const hay = `${s.id} ${s.name} ${s.category} ${s.format} ${s.notes}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
     document.getElementById('count').textContent = `${filteredSessions.length} of ${sessions.length} sessions`;
 
-const queueCardHtml = trainingQueue.length ? `
-  <div class="queue-bar-compact">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <span style="font-size:13px; font-weight:700; color:#e5e7eb; letter-spacing:0.02em;">
-        Up Next (${trainingQueue.length})
-      </span>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <button type="button" class="btn btn-sm btn-primary" style="white-space:nowrap; padding:5px 12px;" onclick="startQueueBlock(0)">Start →</button>
-        <button type="button" class="edit-btn" style="white-space:nowrap; font-size:12px; padding:5px 10px;" onclick="clearTrainingQueue()">Clear</button>
-      </div>
-    </div>
-    <div class="queue-bar-list">
-      ${trainingQueue.map((sid, idx) => {
-        const item = sessions.find(x => x.id === sid);
-        if (!item) return '';
-        return `
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:2px 0;">
-            <span><strong>${idx + 1}.</strong> ${escapeHtml(item.name || item.id)}</span>
-            <button type="button" class="edit-btn" style="font-size:11px; padding:2px 8px;" onclick="toggleQueueSession('${escapeHtml(item.id)}')">Remove</button>
-          </div>`;
-      }).join('')}
-    </div>
-  </div>` : '';
+    const queueCardHtml = trainingQueue.length ? `
+      <div class="queue-bar-compact">
+        <div class="queue-bar-header">
+          <button type="button" onclick="toggleQueuePanel()" style="background:none; border:none; color:#e5e7eb; font-size:13px; font-weight:700; cursor:pointer; padding:0; display:flex; align-items:center; gap:6px;">
+            <span>${queueExpanded ? '▾' : '▸'}</span>
+            <span>Up Next (${trainingQueue.length})</span>
+          </button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="btn btn-sm btn-primary" style="white-space:nowrap; padding:5px 12px;" onclick="startQueueBlock(0)">Start →</button>
+            <button type="button" class="edit-btn" style="white-space:nowrap; font-size:12px; padding:5px 10px;" onclick="clearTrainingQueue()">Clear</button>
+          </div>
+        </div>
+        ${queueExpanded ? `
+          <div class="queue-bar-list">
+            ${trainingQueue.map((sid, idx) => {
+              const item = sessions.find(x => x.id === sid);
+              if (!item) return '';
+              return `
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:2px 0;">
+                  <span><strong>${idx + 1}.</strong> ${escapeHtml(item.name || item.id)}</span>
+                  <button type="button" class="edit-btn" style="font-size:11px; padding:2px 8px;" onclick="toggleQueueSession('${escapeHtml(item.id)}')">Remove</button>
+                </div>`;
+            }).join('')}
+          </div>` : ''}
+      </div>` : '';
+
+    const sessionSearchHtml = `
+      <div class="session-search-row">
+        <input type="search" placeholder="Search sessions…" value="${escapeHtml(sessionSearch)}"
+          oninput="sessionSearch=this.value; renderFieldMode();">
+      </div>`;
 
     const sessionChipsHtml = `
       <div class="chips" style="margin-top:0; margin-bottom:12px;">
@@ -1550,8 +1569,11 @@ const queueCardHtml = trainingQueue.length ? `
       </div>`;
 
     if (!filteredSessions.length) {
-      container.innerHTML = queueCardHtml + sessionChipsHtml + `<div class="empty">No sessions in this category yet. Tap <strong>Builder</strong> to create one.</div>`;
+      container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + `<div class="empty">No matching sessions found. Tap <strong>Builder</strong> to create one.</div>`;
       return;
+    }
+
+    container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + `<div class="cards-grid">` + filteredSessions.map(s => {
     }
 
     container.innerHTML = queueCardHtml + sessionChipsHtml + `<div class="cards-grid">` + filteredSessions.map(s => {
@@ -1681,6 +1703,13 @@ const queueCardHtml = trainingQueue.length ? `
   }
 
   loadAll();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(err => {
+        console.warn('Service worker registration failed:', err);
+      });
+    });
+  }
 </script>
 </body>
 </html>
