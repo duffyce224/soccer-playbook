@@ -1,11 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
   <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <style>
     :root {
       --bg: #0f172a;
@@ -27,14 +24,13 @@
       color: var(--text);
       padding-bottom: 90px;
     }
-  header {
+    header {
       position: sticky;
       top: 0;
       z-index: 20;
       background: rgba(15, 23, 42, 0.96);
       backdrop-filter: blur(10px);
       padding: 14px 16px 10px;
-      padding-top: calc(14px + env(safe-area-inset-top));
       border-bottom: 1px solid var(--border);
     }
     .header-top {
@@ -548,55 +544,23 @@
   gap: 8px;
   margin-bottom: 14px;
 }
-/* Color-coded top-level type pills */
-.badge-type-1v1 { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
-.badge-type-ball { background: rgba(168, 85, 247, 0.16); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); }
-.badge-type-shooting { background: rgba(249, 115, 22, 0.16); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35); }
-
-/* Favorites star */
-.fav-btn {
-  background: transparent;
-  border: none;
-  font-size: 1.15rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 2px 6px 2px 0;
-  color: #64748b;
-  transition: transform 0.12s ease, color 0.12s ease;
+.builder-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(8px);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
 }
-.fav-btn.active { color: #facc15; transform: scale(1.1); }
-
-/* Compact card view */
-.move-card.compact .move-details { display: none; }
-.move-card.compact { padding: 10px 14px; cursor: pointer; }
-.move-card.compact.expanded .move-details { display: block; margin-top: 8px; }
-.move-card.compact.expanded { cursor: default; }
-
-/* View toggle button + list bottom clearance */
-.view-toggle-btn {
-  background: #1e293b;
-  color: #cbd5e1;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 4px 10px;
-  font-size: 0.78rem;
-  cursor: pointer;
+.builder-sticky-actions .btn {
+  white-space: nowrap;
 }
-.view-toggle-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
-#moveList, .moves-list { padding-bottom: 88px; }
-
-/* Quick + Session button */
-.btn-add-session {
-  background: rgba(14, 165, 233, 0.15);
-  color: #38bdf8;
-  border: 1px solid rgba(14, 165, 233, 0.35);
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-size: 0.78rem;
-  cursor: pointer;
-  margin-right: 6px;
-}
-.btn-add-session:hover { background: rgba(14, 165, 233, 0.28); }    
   </style>
 </head>
 <body>
@@ -620,7 +584,6 @@
       <button class="chip" onclick="setSkillFilter('1v1 Move')">1v1 Move</button>
       <button class="chip" onclick="setSkillFilter('Ball Mastery')">Ball Mastery</button>
       <button class="chip" onclick="setSkillFilter('Shooting')">Shooting</button>
-    <button class="chip" onclick="setSkillFilter('Favorites')">★ Favorites</button>  
     </div>
     <div class="filters">
       <select id="catFilter" onchange="render()">
@@ -629,7 +592,6 @@
       <select id="scenFilter" onchange="render()">
         <option value="">All Scenarios</option>
       </select>
-     <button id="compactToggleBtn" class="view-toggle-btn" onclick="toggleCompactView()">Compact View</button> 
     </div>
   </div>
 </header>
@@ -701,96 +663,6 @@
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbwuqGDeJn7vf-fN9x19BNidhQw2KdTaCFXCzNHjohiHgnxNyu71e2hoCTO4j3HLO0x1/exec';
-
-  function makeRunner(onOk, onErr) {
-    return new Proxy({}, {
-      get(_, prop) {
-        if (prop === 'withSuccessHandler') return (cb) => makeRunner(cb, onErr);
-        if (prop === 'withFailureHandler') return (cb) => makeRunner(onOk, cb);
-        return (arg) => callApi(prop, arg, onOk, onErr);
-      }
-    });
-  }
-
-  if (typeof google === 'undefined' || !google.script || !google.script.run) {
-    window.google = { script: { run: makeRunner() } };
-  }
-
-  function callApi(fnName, arg, onOk, onErr) {
-    const req = fnName === 'getAllData'
-      ? fetch(API_URL + '?api=1')
-      : fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: fnName, entry: arg, sessionId: arg })
-        });
-    req.then(r => r.json())
-      .then(data => { if (onOk) onOk(data); })
-      .catch(err => {
-        console.error('API error:', err);
-        if (onErr) onErr(err);
-      });
-  }
-  // --- Favorites (stored locally on each device) ---
-let favMoves = new Set(JSON.parse(localStorage.getItem('playbook_favs') || '[]'));
-
-function toggleFav(id, ev) {
-  if (ev) ev.stopPropagation();
-  if (favMoves.has(id)) favMoves.delete(id);
-  else favMoves.add(id);
-  localStorage.setItem('playbook_favs', JSON.stringify([...favMoves]));
-  render();
-}
-
-// --- Compact / Expanded View ---
-let isCompactView = localStorage.getItem('playbook_compact') === '1';
-
-function toggleCompactView() {
-  isCompactView = !isCompactView;
-  localStorage.setItem('playbook_compact', isCompactView ? '1' : '0');
-  const btn = document.getElementById('compactToggleBtn');
-  if (btn) {
-    btn.textContent = isCompactView ? 'Expanded View' : 'Compact View';
-    btn.classList.toggle('active', isCompactView);
-  }
-  render();
-}
-
-// --- Color-coded badge class helper ---
-function getTypeBadgeClass(type) {
-  const t = String(type || '').toLowerCase();
-  if (t.includes('1v1')) return 'badge-type-1v1';
-  if (t.includes('ball')) return 'badge-type-ball';
-  if (t.includes('shoot')) return 'badge-type-shooting';
-  return '';
-}
-
-// --- Dynamic Category Dropdown ---
-function updateCategoryDropdown(allMoves, activeType, catSelectEl) {
-  if (!catSelectEl) return;
-  const currentVal = catSelectEl.value;
-  const pool = (!activeType || activeType === 'All')
-    ? allMoves
-    : activeType === 'Favorites'
-      ? allMoves.filter(m => favMoves.has(m.id))
-      : allMoves.filter(m => m.type === activeType);
-
-  const cats = [...new Set(pool.map(m => m.category).filter(Boolean))].sort();
-  catSelectEl.innerHTML = '<option value="">All Categories</option>' +
-    cats.map(c => `<option value="${c}">${c}</option>`).join('');
-
-  catSelectEl.value = cats.includes(currentVal) ? currentVal : '';
-}
-// --- Quick Send to Builder ---
-function sendToBuilder(moveId, ev) {
-  if (ev) ev.stopPropagation();
-  if (typeof window.builderSelectedIds === 'undefined') window.builderSelectedIds = new Set();
-  window.builderSelectedIds.add(moveId);
-  const cb = document.querySelector(`input[type="checkbox"][value="${moveId}"]`);
-  if (cb) cb.checked = true;
-  if (typeof switchTab === 'function') switchTab('builder');
-}
   const SESSION_CATEGORIES = ['Shooting', 'Dribbling', 'Turns', 'Touch', '1v1'];
 
   let moves = [];
@@ -1062,39 +934,29 @@ let timerEndAt = null;
 
   function renderMoveCard(m, showEdit = true) {
     const isUncat = !m.category || m.category.toLowerCase() === 'uncategorized';
-    const isFav = favMoves.has(m.id);
-    const compactCls = isCompactView ? ' compact' : '';
-    const typeBadgeCls = getTypeBadgeClass(m.skillType || '1v1 Move');
-
     return `
-      <div class="card move-card${compactCls}" onclick="if(isCompactView) this.classList.toggle('expanded')">
+      <div class="card">
         <div class="card-top">
           <div class="move-title">
-            <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${escapeHtml(m.id)}', event)" title="Favorite">${isFav ? '★' : '☆'}</button>
             <span class="move-id">${escapeHtml(m.id)}</span>
             <span class="move-name">${escapeHtml(m.name)}</span>
           </div>
           <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
-            ${m.skillType ? `<span class="badge skill ${typeBadgeCls}">${escapeHtml(m.skillType)}</span>` : ''}
+            ${m.skillType ? `<span class="badge skill">${escapeHtml(m.skillType)}</span>` : ''}
             <span class="badge ${isUncat ? 'uncat' : ''}">${escapeHtml(m.category || 'Uncategorized')}</span>
           </div>
         </div>
-        <div class="move-details">
-          ${m.scenario ? `<div class="scenario">Defender: ${escapeHtml(m.scenario)}</div>` : ''}
-          <div class="steps">
-            <div><span class="step-label">1.</span> ${escapeHtml(m.step1 || '—')}</div>
-            <div><span class="step-label">2.</span> ${escapeHtml(m.step2 || '—')}</div>
+        ${m.scenario ? `<div class="scenario">Defender: ${escapeHtml(m.scenario)}</div>` : ''}
+        <div class="steps">
+          <div><span class="step-label">1.</span> ${escapeHtml(m.step1 || '—')}</div>
+          <div><span class="step-label">2.</span> ${escapeHtml(m.step2 || '—')}</div>
+        </div>
+        <div class="card-footer">
+          <div class="footer-left">
+            ${videoBadgeHtml(m.video)}
+            ${diagramBtnHtml(m.diagram, m.diagramRaw)}
           </div>
-          <div class="card-footer">
-            <div class="footer-left">
-              ${videoBadgeHtml(m.video)}
-              ${diagramBtnHtml(m.diagram, m.diagramRaw)}
-            </div>
-            <div>
-              ${showEdit ? `<button class="btn-add-session" onclick="sendToBuilder('${escapeHtml(m.id)}', event)">+ Session</button>` : ''}
-              ${showEdit ? `<button class="edit-btn" onclick="openEditModal('${escapeHtml(m.id)}')">Edit</button>` : ''}
-            </div>
-          </div>
+          ${showEdit ? `<button class="edit-btn" onclick="openEditModal('${escapeHtml(m.id)}')">Edit</button>` : ''}
         </div>
       </div>`;
   }
@@ -1107,18 +969,8 @@ let timerEndAt = null;
     const cat = document.getElementById('catFilter').value;
     const scen = document.getElementById('scenFilter').value;
 
-updateCategoryDropdown(
-      moves.map(m => ({ ...m, type: m.skillType || '1v1 Move' })),
-      activeSkillFilter || 'All',
-      document.getElementById('catFilter')
-    );
-
     const filtered = moves.filter(m => {
-      if (activeSkillFilter === 'Favorites') {
-        if (!favMoves.has(m.id)) return false;
-      } else if (activeSkillFilter && (m.skillType || '1v1 Move') !== activeSkillFilter) {
-        return false;
-      }
+      if (activeSkillFilter && (m.skillType || '1v1 Move') !== activeSkillFilter) return false;
       if (cat && m.category !== cat) return false;
       if (scen && m.scenario !== scen) return false;
       if (q) {
@@ -1231,30 +1083,68 @@ updateCategoryDropdown(
     builderSelectedIds = new Set(arr);
     renderBuilder();
   }
+let builderShowAll = false;
 
-  function renderBuilder() {
+  function toggleBuilderShowAll() {
+    builderShowAll = !builderShowAll;
+    renderBuilder();
+  }
+  function getEstSessionMinutes(numMoves, formatStr) {
+    if (!numMoves) return 0;
+    const str = (formatStr || '').toLowerCase();
+    // Matches "40s work / 20s rest x 4 rounds" or "40s/20s × 4"
+    const match = str.match(/(\d+)\s*s[^\d]+(\d+)\s*s[^\d]+(\d+)/);
+    if (match) {
+      const work = parseInt(match[1], 10);
+      const rest = parseInt(match[2], 10);
+      const rounds = parseInt(match[3], 10);
+      return Math.max(1, Math.round((numMoves * rounds * (work + rest)) / 60));
+    }
+    return 0;}
+function renderBuilder() {
     document.getElementById('count').textContent = `${sessions.length} saved sessions`;
     const setupOpts = setups.map(s =>
       `<option value="${escapeHtml(s.id)}" ${builderSetupId === s.id ? 'selected' : ''}>${escapeHtml(s.name || s.id)} (${escapeHtml(s.cones || '')})</option>`
     ).join('');
 
+    const estMins = getEstSessionMinutes(builderSelectedIds.size, builderFormat);
+    const estBadgeHtml = estMins > 0
+      ? `<span class="badge" style="margin-left:8px; background:rgba(56,189,248,0.18); color:#7dd3fc;">~${estMins} min total</span>`
+      : '';
+    const hasSearch = (builderSearch || '').trim().length > 0;
     const pickMoves = moves.filter(m => {
+      const isSelected = builderSelectedIds.has(m.id);
+      if (!builderShowAll && !hasSearch && !isSelected) return false;
       if (builderSkillFilter && (m.skillType || '1v1 Move') !== builderSkillFilter) return false;
-      if (builderSearch) {
+      if (hasSearch) {
         const hay = `${m.id} ${m.name} ${m.category} ${m.skillType}`.toLowerCase();
         if (!hay.includes(builderSearch.toLowerCase())) return false;
       }
       return true;
     });
-
-    const pickListHtml = pickMoves.map(m => `
+    const toggleBtnHtml = `
+      <button type="button" class="chip ${builderShowAll ? 'active' : ''}" onclick="toggleBuilderShowAll()" style="margin-bottom:8px;">
+        ${builderShowAll ? 'Show selected only' : `+ Browse all ${moves.length} moves`}
+      </button>
+    `;
+    const pickListHtml = toggleBtnHtml + (pickMoves.map(m => `
       <label class="pick-item">
-        <input type="checkbox" ${builderSelectedIds.has(m.id) ? 'checked' : ''} onchange="toggleMovePick('${escapeHtml(m.id)}')">
+        <input type="checkbox" ${builderSelectedIds.has(m.id) ? 'checked' : ''}
+          onchange="toggleMovePick('${escapeHtml(m.id)}')">
         <div class="pick-info">
           <strong>${escapeHtml(m.name)}</strong> <span class="move-id">${escapeHtml(m.id)}</span>
-          <div class="pick-sub">${escapeHtml(m.skillType || '1v1 Move')} · ${escapeHtml(m.category)}</div>
+          <div class="pick-sub" style="display:flex; gap:6px; align-items:center; margin-top:2px;">
+            <span class="badge" style="font-size:10px; padding:2px 7px; ${
+              (m.skillType || '1v1 Move') === 'Shooting'
+                ? 'background:rgba(249,115,22,0.18); color:#fdba74;'
+                : (m.skillType || '1v1 Move') === 'Ball Mastery'
+                  ? 'background:rgba(168,85,247,0.18); color:#d8b4fe;'
+                  : 'background:rgba(34,197,94,0.18); color:#86efac;'
+            }">${escapeHtml(m.skillType || '1v1 Move')}</span>
+            <span>${escapeHtml(m.category)}</span>
+          </div>
         </div>
-      </label>`).join('') || `<div class="empty" style="padding:16px;">No moves match filter.</div>`;
+      </label>`).join('') || `<div class="empty" style="padding:16px;">${hasSearch ? 'No moves match filter.' : 'Type above to search, or tap <strong>+ Browse all moves</strong>.'}</div>`);
 
     const selectedOrderHtml = Array.from(builderSelectedIds).map((id, idx) => {
       const m = moves.find(x => x.id === id);
@@ -1304,14 +1194,14 @@ updateCategoryDropdown(
           </select>
         </div>
         <div class="field">
-          <label>Work / Rest Format</label>
+          <label>Work / Rest Format${estBadgeHtml}</label>
           <div class="preset-row">
             <button type="button" class="preset-btn" onclick="setBuilderFormat('40s work / 20s rest x 4 rounds')">40s/20s × 4</button>
             <button type="button" class="preset-btn" onclick="setBuilderFormat('30s work / 30s rest x 4 rounds')">30s/30s × 4</button>
             <button type="button" class="preset-btn" onclick="setBuilderFormat('45s work / 15s rest x 4 rounds')">45s/15s × 4</button>
-            <button type="button" class="preset-btn" onclick="setBuilderFormat('10 balls/foot x 2 (gather rest)')">10/ft × 2 (gather)</button>
-            <button type="button" class="preset-btn" onclick="setBuilderFormat('10 balls/foot x 1 (gather rest)')">10/ft × 1 (gather)</button>
-            <button type="button" class="preset-btn" onclick="setBuilderFormat('8 balls/foot x 2 (max power)')">8/ft × 2 (power)</button>
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('10 balls/foot x 2')">10/ft × 2 </button>
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('10 balls/foot x 1')">10/ft × 1 </button>
+            <button type="button" class="preset-btn" onclick="setBuilderFormat('8 balls/foot x 2 (max power)')">8/ft × 2 </button>
           </div>
           <input type="text" id="bFormat" value="${escapeHtml(builderFormat)}" oninput="builderFormat=this.value">
         </div>
@@ -1331,6 +1221,7 @@ updateCategoryDropdown(
           <textarea id="bNotes" rows="2" placeholder="Paste a YouTube/IG link or quick cue…" oninput="builderNotes=this.value">${escapeHtml(builderNotes)}</textarea>
         </div>
         <div class="modal-actions">
+        <div class="modal-actions builder-sticky-actions">
           <button class="btn btn-cancel" onclick="startNewSession()">Clear</button>
           <button class="btn btn-primary" id="saveSessionBtn" onclick="handleSaveSession()">Save Session</button>
         </div>
@@ -1770,11 +1661,6 @@ const queueCardHtml = trainingQueue.length ? `
   }
 
   loadAll();
-</script>
-  <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
 </script>
 </body>
 </html>
