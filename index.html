@@ -904,7 +904,6 @@ function loadAll() {
         document.getElementById('content').innerHTML =
           `<div class="empty">Error loading data: ${escapeHtml(err.message)}</div>`;
       });
-  } });
   }
   function populateFilters() {
     const cats = [...new Set(moves.map(m => m.category).filter(Boolean))].sort();
