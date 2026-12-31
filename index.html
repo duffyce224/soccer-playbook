@@ -4,7 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
   <base target="_top">
   <style>
     :root {
@@ -27,13 +27,14 @@
       color: var(--text);
       padding-bottom: 90px;
     }
-    header {
+  header {
       position: sticky;
       top: 0;
       z-index: 20;
       background: rgba(15, 23, 42, 0.96);
       backdrop-filter: blur(10px);
       padding: 14px 16px 10px;
+      padding-top: calc(14px + env(safe-area-inset-top));
       border-bottom: 1px solid var(--border);
     }
     .header-top {
