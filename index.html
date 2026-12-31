@@ -1574,9 +1574,6 @@ function setSessionFilter(type) {
     }
 
     container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + `<div class="cards-grid">` + filteredSessions.map(s => {
-    }
-
-    container.innerHTML = queueCardHtml + sessionChipsHtml + `<div class="cards-grid">` + filteredSessions.map(s => {
       const setup = findSetup(s.setupId);
       const count = (s.moveIdsRaw || '').split(',').filter(x => x.trim()).length;
       return `
