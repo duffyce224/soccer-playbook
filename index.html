@@ -887,9 +887,8 @@ let timerEndAt = null;
     });
     render();
   }
-
-  function loadAll() {
-    fetch(API_URL)
+function loadAll() {
+    fetch(API_URL + '?api=1')
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -905,6 +904,7 @@ let timerEndAt = null;
         document.getElementById('content').innerHTML =
           `<div class="empty">Error loading data: ${escapeHtml(err.message)}</div>`;
       });
+  } });
   }
   function populateFilters() {
     const cats = [...new Set(moves.map(m => m.category).filter(Boolean))].sort();
