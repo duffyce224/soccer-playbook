@@ -889,21 +889,23 @@ let timerEndAt = null;
   }
 
   function loadAll() {
-    google.script.run
-      .withSuccessHandler(data => {
+    fetch(API_URL)
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
         moves = data.moves || [];
         setups = data.setups || [];
         sessions = data.sessions || [];
         populateFilters();
         render();
       })
-      .withFailureHandler(err => {
+      .catch(err => {
         document.getElementById('content').innerHTML =
           `<div class="empty">Error loading data: ${escapeHtml(err.message)}</div>`;
-      })
-      .getAllData();
+      });
   }
-
   function populateFilters() {
     const cats = [...new Set(moves.map(m => m.category).filter(Boolean))].sort();
     const scens = [...new Set(moves.map(m => m.scenario).filter(Boolean))].sort();
@@ -1221,7 +1223,6 @@ function renderBuilder() {
           <label>Coaching Notes / Video Link</label>
           <textarea id="bNotes" rows="2" placeholder="Paste a YouTube/IG link or quick cue…" oninput="builderNotes=this.value">${escapeHtml(builderNotes)}</textarea>
         </div>
-        <div class="modal-actions">
         <div class="modal-actions builder-sticky-actions">
           <button class="btn btn-cancel" onclick="startNewSession()">Clear</button>
           <button class="btn btn-primary" id="saveSessionBtn" onclick="handleSaveSession()">Save Session</button>
@@ -1247,8 +1248,15 @@ function renderBuilder() {
       notes: builderNotes || document.getElementById('bNotes').value.trim()
     };
 
-    google.script.run
-      .withSuccessHandler(res => {
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'saveSession', payload })
+    })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(res => {
         btn.disabled = false;
         btn.textContent = 'Save Session';
         startNewSession();
@@ -1256,23 +1264,27 @@ function renderBuilder() {
         activeFieldSessionId = res.id;
         setView('field');
       })
-      .withFailureHandler(err => {
+      .catch(err => {
         alert('Error saving session: ' + err.message);
         btn.disabled = false;
         btn.textContent = 'Save Session';
-      })
-      .saveSession(payload);
+      });
   }
-
-  function handleDeleteSession(id) {
+function handleDeleteSession(id) {
     if (!confirm(`Delete session ${id} from Sessions tab?`)) return;
-    google.script.run
-      .withSuccessHandler(() => {
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteSession', id })
+    })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(() => {
         startNewSession();
         loadAll();
       })
-      .withFailureHandler(err => alert('Error deleting session: ' + err.message))
-      .deleteSession(id);
+      .catch(err => alert('Error deleting session: ' + err.message));
   }
 
   /* ================= TRAINING QUEUE HELPERS ================= */
@@ -1281,17 +1293,9 @@ function renderBuilder() {
     if (idx === -1) trainingQueue.push(sessionId);
     else trainingQueue.splice(idx, 1);
     if (queueIndex >= trainingQueue.length) queueIndex = 0;
-    function toggleQueueSession(sessionId) {
-    const idx = trainingQueue.indexOf(sessionId);
-    if (idx === -1) trainingQueue.push(sessionId);
-    else trainingQueue.splice(idx, 1);
-    if (queueIndex >= trainingQueue.length) queueIndex = 0;
     saveTrainingQueue();
     renderFieldMode();
   }
-    renderFieldMode();
-  }
-
   function startQueueBlock(index) {
     if (!trainingQueue.length) return;
     queueIndex = Math.max(0, Math.min(index, trainingQueue.length - 1));
@@ -1336,8 +1340,15 @@ function logSessionRep(sessionId) {
       notes: noteEl ? noteEl.value.trim() : ''
     };
 
-    google.script.run
-      .withSuccessHandler(() => {
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'saveLogEntry', payload })
+    })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(() => {
         btn.disabled = false;
         btn.textContent = 'Log';
         countEl.value = '';
@@ -1348,15 +1359,14 @@ function logSessionRep(sessionId) {
           setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 3000);
         }
       })
-      .withFailureHandler(err => {
+      .catch(err => {
         btn.disabled = false;
         btn.textContent = 'Log';
         if (statusEl) {
           statusEl.style.color = 'var(--danger)';
           statusEl.textContent = 'Error: ' + err.message;
         }
-      })
-      .saveLogEntry(payload);
+      });
   }
 let queueExpanded = false;
 let sessionSearch = '';
@@ -1627,34 +1637,44 @@ const queueCardHtml = trainingQueue.length ? `
       diagramRaw: document.getElementById('mDiagram').value.trim()
     };
 
-    google.script.run
-      .withSuccessHandler(() => {
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'saveMove', payload })
+    })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(() => {
         btn.disabled = false;
         btn.textContent = 'Save to Sheet';
         closeModal();
         loadAll();
       })
-      .withFailureHandler(err => {
+      .catch(err => {
         alert('Error saving: ' + err.message);
         btn.disabled = false;
         btn.textContent = 'Save to Sheet';
-      })
-      .saveMove(payload);
+      });
   }
-
-  function handleDelete() {
+ function handleDelete() {
     const id = document.getElementById('mId').value.trim();
     if (!id || !confirm(`Delete move ${id} from Move Data Sheet?`)) return;
 
-    google.script.run
-      .withSuccessHandler(() => {
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteMove', id })
+    })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(() => {
         closeModal();
         loadAll();
       })
-      .withFailureHandler(err => alert('Error deleting: ' + err.message))
-      .deleteMove(id);
+      .catch(err => alert('Error deleting: ' + err.message));
   }
-
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, s => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
