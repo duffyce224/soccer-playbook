@@ -566,6 +566,23 @@
 .builder-sticky-actions .btn {
   white-space: nowrap;
 }
+.playbook-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+}
+.card.compact {
+      padding: 10px 14px;
+    }
+.card.compact .card-top {
+      margin-bottom: 0;
+      align-items: center;
+    }
+    .card.compact .scenario,
+    .card.compact .steps,
+    .card.compact .card-footer {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -678,6 +695,21 @@
   let activeSkillFilter = '';
   let activeSessionCat = '';
   let activeFieldSessionId = null;
+  let playbookCompact = localStorage.getItem('playbookCompact') === 'true';
+  let expandedMoveIds = new Set();
+
+  function togglePlaybookCompact() {
+    playbookCompact = !playbookCompact;
+    expandedMoveIds.clear();
+    try { localStorage.setItem('playbookCompact', playbookCompact); } catch (e) {}
+    render();
+  }
+
+  function toggleMoveExpand(id) {
+    if (expandedMoveIds.has(id)) expandedMoveIds.delete(id);
+    else expandedMoveIds.add(id);
+    render();
+  }
 
   // Multi-session Training Queue state
   let trainingQueue = [];
@@ -939,18 +971,20 @@ function loadAll() {
     return setups.find(s => s.id === setupId || s.name.toLowerCase() === String(setupId || '').toLowerCase()) || null;
   }
 
-  function renderMoveCard(m, showEdit = true) {
+function renderMoveCard(m, showEdit = true) {
     const isUncat = !m.category || m.category.toLowerCase() === 'uncategorized';
+    const isCompact = (currentView === 'playbook') && playbookCompact && !expandedMoveIds.has(m.id);
     return `
-      <div class="card">
+      <div class="card ${isCompact ? 'compact' : ''}" ${currentView === 'playbook' && playbookCompact ? `onclick="toggleMoveExpand('${escapeHtml(m.id)}')" style="cursor:pointer;"` : ''}>
         <div class="card-top">
           <div class="move-title">
             <span class="move-id">${escapeHtml(m.id)}</span>
             <span class="move-name">${escapeHtml(m.name)}</span>
           </div>
-          <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+          <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; align-items:center;">
             ${m.skillType ? `<span class="badge skill">${escapeHtml(m.skillType)}</span>` : ''}
             <span class="badge ${isUncat ? 'uncat' : ''}">${escapeHtml(m.category || 'Uncategorized')}</span>
+            ${(currentView === 'playbook' && playbookCompact) ? `<span style="font-size:12px; color:var(--muted); margin-left:4px;">${isCompact ? '▸' : '▾'}</span>` : ''}
           </div>
         </div>
         ${m.scenario ? `<div class="scenario">Defender: ${escapeHtml(m.scenario)}</div>` : ''}
@@ -958,7 +992,7 @@ function loadAll() {
           <div><span class="step-label">1.</span> ${escapeHtml(m.step1 || '—')}</div>
           <div><span class="step-label">2.</span> ${escapeHtml(m.step2 || '—')}</div>
         </div>
-        <div class="card-footer">
+        <div class="card-footer" onclick="event.stopPropagation()">
           <div class="footer-left">
             ${videoBadgeHtml(m.video)}
             ${diagramBtnHtml(m.diagram, m.diagramRaw)}
@@ -966,6 +1000,7 @@ function loadAll() {
           ${showEdit ? `<button class="edit-btn" onclick="openEditModal('${escapeHtml(m.id)}')">Edit</button>` : ''}
         </div>
       </div>`;
+  }
   }
 
   function render() {
@@ -1033,7 +1068,13 @@ function loadAll() {
       return;
     }
 
-    container.innerHTML = `<div class="cards-grid">` + filtered.map(m => renderMoveCard(m, true)).join('') + `</div>`;
+const compactToggleHtml = `
+      <div class="playbook-bar">
+        <button type="button" class="chip ${playbookCompact ? 'active' : ''}" onclick="togglePlaybookCompact()">
+          ${playbookCompact ? 'Expand All' : 'Compact View'}
+        </button>
+      </div>`;
+    container.innerHTML = compactToggleHtml + `<div class="cards-grid">` + filtered.map(m => renderMoveCard(m, true)).join('') + `</div>`;
   }
 
   /* ================= BUILDER VIEW ================= */
