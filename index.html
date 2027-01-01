@@ -1554,7 +1554,7 @@ function toggleQueuePanel() {
     const filteredSessions = sessions.filter(s => {
       if (activeSessionCat && (s.category || '').toLowerCase() !== activeSessionCat.toLowerCase()) return false;
       if (q) {
-        const hay = `${s.id} ${s.name} ${s.category} ${s.format} ${s.notes}`.toLowerCase();
+        const hay = `${s.id} ${s.name} ${s.category} ${s.format} ${s.setupId} ${s.notes}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1589,10 +1589,10 @@ function toggleQueuePanel() {
       </div>` : '';
 
     const sessionSearchHtml = `
-      <div class="session-search-row">
-        <input type="search" placeholder="Search sessions…" value="${escapeHtml(sessionSearch)}"
-          oninput="sessionSearch=this.value; renderFieldMode();">
-      </div>`;
+  <div class="session-search-row">
+    <input type="search" id="sessionSearchInput" placeholder="Search sessions…" value="${escapeHtml(sessionSearch)}"
+      oninput="sessionSearch=this.value; renderFieldMode(); const el=document.getElementById('sessionSearchInput'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }">
+  </div>`;
 
     const sessionChipsHtml = `
       <div class="chips" style="margin-top:0; margin-bottom:12px;">
