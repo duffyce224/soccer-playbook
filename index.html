@@ -1623,7 +1623,7 @@ function toggleQueuePanel() {
           </div>
           <div class="scenario" style="margin-bottom:4px;">${escapeHtml(s.format || 'No format set')}</div>
          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-            <div class="pick-sub" style="margin:0;">${count} item${count === 1 ? '' : 's'} · Tap to open Field Mode →</div>
+            <div class="pick-sub" style="margin:0;">${count} item${count === 1 ? '' : 's'} · Start →</div>
             <button type="button" class="edit-btn" style="font-size:11px; padding:3px 8px;"
               onclick="event.stopPropagation(); toggleQueueSession('${escapeHtml(s.id)}')">
               ${trainingQueue.includes(s.id) ? '✓ Queued' : '+ Queue'}
