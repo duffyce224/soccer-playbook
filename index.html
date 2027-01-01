@@ -1413,17 +1413,11 @@ function logSessionRep(sessionId) {
   }
 let queueExpanded = false;
 let sessionSearch = '';
-let sessionTypeFilter = 'All';
 
 function toggleQueuePanel() {
   queueExpanded = !queueExpanded;
   renderFieldMode();
 }
-
-function setSessionFilter(type) {
-  sessionTypeFilter = type;
-  renderFieldMode();
-} 
   /* ================= FIELD MODE VIEW ================= */
   function openFieldSession(sessionId) {
     activeFieldSessionId = sessionId;
