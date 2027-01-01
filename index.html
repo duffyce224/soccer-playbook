@@ -697,6 +697,7 @@
   let activeFieldSessionId = null;
   let playbookCompact = localStorage.getItem('playbookCompact') === 'true';
   let expandedMoveIds = new Set();
+  let lastTrainedMap = {};
 
   function togglePlaybookCompact() {
     playbookCompact = !playbookCompact;
@@ -934,6 +935,7 @@ function loadAll() {
         moves = data.moves || [];
         setups = data.setups || [];
         sessions = data.sessions || [];
+        lastTrainedMap = data.lastTrained || {};
         populateFilters();
         render();
       })
@@ -1609,6 +1611,10 @@ function toggleQueuePanel() {
     container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + `<div class="cards-grid">` + filteredSessions.map(s => {
       const setup = findSetup(s.setupId);
       const count = (s.moveIdsRaw || '').split(',').filter(x => x.trim()).length;
+      const lastDate = lastTrainedMap[s.id] || '';
+const lastBadgeHtml = lastDate
+  ? `<span style="background:rgba(148,163,184,0.14); color:var(--muted); border:1px solid rgba(148,163,184,0.28); border-radius:999px; padding:2px 8px; font-size:11px; font-weight:600;">Last: ${escapeHtml(lastDate)}</span>`
+  : '';
       return `
         <div class="session-card" onclick="openFieldSession('${escapeHtml(s.id)}')">
           <div class="card-top">
@@ -1623,8 +1629,9 @@ function toggleQueuePanel() {
           </div>
           <div class="scenario" style="margin-bottom:4px;">${escapeHtml(s.format || 'No format set')}</div>
          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-           <div class="pick-sub" style="margin:0; display:flex; align-items:center; gap:8px;">
+           <div class="pick-sub" style="margin:0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
   <span>${count} Skill${count === 1 ? '' : 's'}</span>
+  ${lastBadgeHtml}
   <span style="background:rgba(56,189,248,0.18); color:var(--accent); border:1px solid rgba(56,189,248,0.45); border-radius:999px; padding:3px 10px; font-weight:700; font-size:11px;">Start →</span>
 </div>
             <button type="button" class="edit-btn" style="font-size:11px; padding:3px 8px;"
