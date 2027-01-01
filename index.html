@@ -1613,7 +1613,7 @@ function toggleQueuePanel() {
       const count = (s.moveIdsRaw || '').split(',').filter(x => x.trim()).length;
       const lastDate = lastTrainedMap[s.id] || '';
 const lastBadgeHtml = lastDate
-  ? `<span style="background:rgba(148,163,184,0.14); color:var(--muted); border:1px solid rgba(148,163,184,0.28); border-radius:999px; padding:2px 8px; font-size:11px; font-weight:600;">Last: ${escapeHtml(lastDate)}</span>`
+  ? `<span style="background:rgba(16,185,129,0.18); color:#34d399; border:1px solid rgba(16,185,129,0.5); border-radius:999px; padding:2px 9px; font-size:11px; font-weight:700;">Last: ${escapeHtml(lastDate)}</span>`
   : '';
       return `
         <div class="session-card" onclick="openFieldSession('${escapeHtml(s.id)}')">
