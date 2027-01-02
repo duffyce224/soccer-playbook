@@ -1600,49 +1600,47 @@ filteredSessions.sort((a, b) => {
       </div>` : '';
 
     const sessionSearchHtml = `
-  <div class="session-search-row">
+  <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
     <input type="search" id="sessionSearchInput" placeholder="Search sessions…" value="${escapeHtml(sessionSearch)}"
+      style="flex:1; min-width:0; padding:8px 11px; font-size:13px;"
       oninput="sessionSearch=this.value; renderFieldMode(); const el=document.getElementById('sessionSearchInput'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }">
+    <div style="display:flex; background:var(--card); border:1px solid var(--border); border-radius:999px; padding:2px; flex-shrink:0;">
+      <button onclick="setFieldSort('newest')"
+        style="border:none; border-radius:999px; padding:5px 9px; font-size:11px; font-weight:700; cursor:pointer; background:${fieldSort === 'newest' ? 'rgba(16,185,129,0.22)' : 'transparent'}; color:${fieldSort === 'newest' ? '#34d399' : 'var(--muted)'};">
+        New
+      </button>
+      <button onclick="setFieldSort('id')"
+        style="border:none; border-radius:999px; padding:5px 9px; font-size:11px; font-weight:700; cursor:pointer; background:${fieldSort === 'id' ? 'rgba(16,185,129,0.22)' : 'transparent'}; color:${fieldSort === 'id' ? '#34d399' : 'var(--muted)'};">
+        #
+      </button>
+    </div>
   </div>`;
 
-    const sessionChipsHtml = `
-      <div class="chips" style="margin-top:0; margin-bottom:12px;">
-        ${['', ...SESSION_CATEGORIES].map(cat =>
-          `<button class="chip ${activeSessionCat === cat ? 'active' : ''}" onclick="activeSessionCat='${cat}'; renderFieldMode();">${cat || 'All'}</button>`
-        ).join('')}
-      </div>`;
-    const usedSetupIds = [...new Set(sessions.map(s => s.setupId).filter(Boolean))];
+const sessionChipsHtml = `
+  <div class="chips" style="margin-top:0; margin-bottom:6px; padding-bottom:2px;">
+    ${['', ...SESSION_CATEGORIES].map(cat =>
+      `<button class="chip ${activeSessionCat === cat ? 'active' : ''}" style="padding:4px 10px; font-size:11px;" onclick="activeSessionCat='${cat}'; renderFieldMode();">${cat || 'All'}</button>`
+    ).join('')}
+  </div>`;
+
+const usedSetupIds = [...new Set(sessions.map(s => s.setupId).filter(id => id && id.toUpperCase() !== 'NA'))];
 const setupChipsHtml = `
-  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:-4px; margin-bottom:10px;">
-    <button onclick="setFieldSetup('ALL')"
-      style="border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${fieldSetupFilter === 'ALL' ? 'var(--accent)' : 'rgba(148,163,184,0.28)'}; background:${fieldSetupFilter === 'ALL' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${fieldSetupFilter === 'ALL' ? 'var(--accent)' : 'var(--muted)'};">
+  <div class="chips" style="margin-top:0; margin-bottom:12px; padding-bottom:2px;">
+    <button class="chip ${fieldSetupFilter === 'ALL' ? 'active' : ''}" style="padding:4px 10px; font-size:11px;" onclick="setFieldSetup('ALL')">
       All Setups
     </button>
     ${usedSetupIds.map(id => {
       const st = findSetup(id);
       const label = st ? st.name : id;
       const active = fieldSetupFilter === id;
-      return `<button onclick="setFieldSetup('${escapeHtml(id)}')"
-        style="border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${active ? 'var(--accent)' : 'rgba(148,163,184,0.28)'}; background:${active ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${active ? 'var(--accent)' : 'var(--muted)'};">
+      return `<button class="chip ${active ? 'active' : ''}" style="padding:4px 10px; font-size:11px;" onclick="setFieldSetup('${escapeHtml(id)}')">
         ${escapeHtml(label)}
       </button>`;
     }).join('')}
-  </div>
-`;
+  </div>`;
 
-const sortToggleHtml = `
-  <div style="display:flex; align-items:center; gap:6px; margin-bottom:12px;">
-    <span style="font-size:11px; color:var(--muted); font-weight:600;">Sort:</span>
-    <button onclick="setFieldSort('newest')"
-      style="border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${fieldSort === 'newest' ? '#34d399' : 'rgba(148,163,184,0.28)'}; background:${fieldSort === 'newest' ? 'rgba(16,185,129,0.18)' : 'transparent'}; color:${fieldSort === 'newest' ? '#34d399' : 'var(--muted)'};">
-      Newest
-    </button>
-    <button onclick="setFieldSort('id')"
-      style="border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${fieldSort === 'id' ? '#34d399' : 'rgba(148,163,184,0.28)'}; background:${fieldSort === 'id' ? 'rgba(16,185,129,0.18)' : 'transparent'}; color:${fieldSort === 'id' ? '#34d399' : 'var(--muted)'};">
-      Numerical
-    </button>
-  </div>
-`;
+const sortToggleHtml = '';
+
     if (!filteredSessions.length) {
       container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + setupChipsHtml + sortToggleHtml + `<div class="empty">No matching sessions found. Tap <strong>Builder</strong> to create one.</div>`;
       return;
