@@ -670,6 +670,12 @@
 .btn-start-solid:active {
   transform: scale(0.95);
 }
+/* Smooth right-edge fade for horizontal swipe chip rows */
+.chips {
+  padding-right: 20px;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+}    
   </style>
 </head>
 <body>
@@ -1719,9 +1725,10 @@ const setupChipsHtml = `
     ${usedSetupIds.map(id => {
       const st = findSetup(id);
       const label = st ? st.name : id;
+const shortLabel = label === 'Custom / See Video' ? 'Custom' : label;
       const active = fieldSetupFilter === id;
       return `<button class="chip ${active ? 'active' : ''}" style="padding:4px 10px; font-size:11px;" onclick="setFieldSetup('${escapeHtml(id)}')">
-        ${escapeHtml(label)}
+        ${escapeHtml(shortLabel)}
       </button>`;
     }).join('')}
   </div>`;
@@ -1749,7 +1756,7 @@ const lastBadgeHtml = lastDate
             </div>
             <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
               ${s.category ? `<span class="badge skill">${escapeHtml(s.category)}</span>` : ''}
-              <span class="badge">${escapeHtml(setup ? setup.name : (s.setupId || 'Setup'))}</span>
+             <span class="badge">${escapeHtml(setup && setup.name ? (setup.name === 'Custom / See Video' ? 'Custom' : setup.name) : (s.setupId || 'Setup'))}</span>
             </div>
           </div>
           <div class="scenario" style="margin-bottom:4px;">${escapeHtml(s.format || 'No format set')}</div>
