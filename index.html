@@ -51,7 +51,7 @@
     /* 4-Tab View Toggle */
     .view-toggle {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -1089,7 +1089,7 @@ let timerEndAt = null;
     document.getElementById('btnPlaybook').classList.toggle('active', mode === 'playbook');
     document.getElementById('btnBuilder').classList.toggle('active', mode === 'builder');
     document.getElementById('btnField').classList.toggle('active', mode === 'field');
-    document.getElementById('btnSheet').classList.toggle('active', mode === 'sheet');
+    // document.getElementById('btnSheet').classList.toggle('active', mode === 'sheet');
 
     const showMoveFilters = (mode === 'playbook' || mode === 'sheet');
     document.getElementById('moveFilters').style.display = showMoveFilters ? 'block' : 'none';
