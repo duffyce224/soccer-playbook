@@ -746,6 +746,23 @@
 #diagramModal.open {
   display: flex;
 }
+/* Smoother, subtler alternating rows across the full table width */
+.sheet-wrap table tbody tr {
+  background: rgba(15, 23, 42, 0.45);
+}
+.sheet-wrap table tbody tr:nth-child(even) {
+  background: rgba(30, 41, 59, 0.35);
+}
+.sheet-wrap table tbody td {
+  background: transparent;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+/* Keep the Edit button clean and consistent over both row colors */
+.sheet-wrap .edit-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
   </style>
 </head>
 <body>
