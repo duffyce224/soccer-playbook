@@ -698,6 +698,8 @@
   let playbookCompact = localStorage.getItem('playbookCompact') === 'true';
   let expandedMoveIds = new Set();
   let lastTrainedMap = {};
+  let fieldSort = 'newest'; // 'newest' | 'id'
+  let fieldSetupFilter = 'ALL'; // 'ALL' | setupId
 
   function togglePlaybookCompact() {
     playbookCompact = !playbookCompact;
