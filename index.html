@@ -16,7 +16,13 @@
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
+      --accent: #38bdf8;function moveQueueItem(index, dir) {
+  const next = index + dir;
+  if (next < 0 || next >= fieldQueue.length) return; // swap fieldQueue with your queue array name if different
+  [fieldQueue[index], fieldQueue[next]] = [fieldQueue[next], fieldQueue[index]];
+  saveFieldQueue(); // or whatever persists it
+  renderFieldQueue();
+}
       --accent-dark: #0284c7;
       --warn: #f59e0b;
       --ok: #22c55e;
@@ -1775,10 +1781,14 @@ filteredSessions.sort((a, b) => {
               const item = sessions.find(x => x.id === sid);
               if (!item) return '';
               return `
-                <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:2px 0;">
-                  <span><strong>${idx + 1}.</strong> ${escapeHtml(item.name || item.id)}</span>
-                  <button type="button" class="edit-btn" style="font-size:11px; padding:2px 8px;" onclick="toggleQueueSession('${escapeHtml(item.id)}')">Remove</button>
-                </div>`;
+  <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:2px 0;">
+    <span><strong>${idx + 1}.</strong> ${escapeHtml(item.name || item.id)}</span>
+    <div style="display:flex; gap:4px; align-items:center;">
+      <button type="button" class="edit-btn" style="font-size:11px; padding:2px 6px;" onclick="moveQueueItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+      <button type="button" class="edit-btn" style="font-size:11px; padding:2px 6px;" onclick="moveQueueItem(${idx}, 1)" ${idx === trainingQueue.length - 1 ? 'disabled' : ''}>↓</button>
+      <button type="button" class="edit-btn" style="font-size:11px; padding:2px 8px;" onclick="toggleQueueSession('${escapeHtml(item.id)}')">Remove</button>
+    </div>
+  </div>`;
             }).join('')}
           </div>` : ''}
       </div>` : '';
@@ -2037,6 +2047,12 @@ function moveSessionItem(list, idx, dir) {
   const copy = [...list];
   [copy[idx], copy[target]] = [copy[target], copy[idx]];
   return copy;
+}
+function moveQueueItem(index, dir) {
+  const next = index + dir;
+  if (next < 0 || next >= trainingQueue.length) return;
+  [trainingQueue[index], trainingQueue[next]] = [trainingQueue[next], trainingQueue[index]];
+  renderFieldMode();
 }
 </script>
 </body>
