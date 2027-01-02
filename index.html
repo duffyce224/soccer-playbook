@@ -1553,14 +1553,21 @@ function toggleQueuePanel() {
     }
 
     const q = (sessionSearch || '').trim().toLowerCase();
-    const filteredSessions = sessions.filter(s => {
-      if (activeSessionCat && (s.category || '').toLowerCase() !== activeSessionCat.toLowerCase()) return false;
-      if (q) {
-        const hay = `${s.id} ${s.name} ${s.category} ${s.format} ${s.setupId} ${s.notes}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+  const filteredSessions = sessions.filter(s => {
+  if (activeSessionCat && (s.category || '').toLowerCase() !== activeSessionCat.toLowerCase()) return false;
+  if (fieldSetupFilter !== 'ALL' && s.setupId !== fieldSetupFilter) return false;
+  if (q) {
+    const hay = `${s.id} ${s.name} ${s.category} ${s.format} ${s.setupId} ${s.notes}`.toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+});
+
+filteredSessions.sort((a, b) => {
+  const numA = parseInt(String(a.id || '').replace(/\D/g, ''), 10) || 0;
+  const numB = parseInt(String(b.id || '').replace(/\D/g, ''), 10) || 0;
+  return fieldSort === 'newest' ? (numB - numA) : (numA - numB);
+});
 
     document.getElementById('count').textContent = `${filteredSessions.length} of ${sessions.length} sessions`;
 
@@ -1602,13 +1609,44 @@ function toggleQueuePanel() {
           `<button class="chip ${activeSessionCat === cat ? 'active' : ''}" onclick="activeSessionCat='${cat}'; renderFieldMode();">${cat || 'All'}</button>`
         ).join('')}
       </div>`;
+    const usedSetupIds = [...new Set(sessions.map(s => s.setupId).filter(Boolean))];
+const setupChipsHtml = `
+  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:-4px; margin-bottom:10px;">
+    <button onclick="setFieldSetup('ALL')"
+      style="border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${fieldSetupFilter === 'ALL' ? 'var(--accent)' : 'rgba(148,163,184,0.28)'}; background:${fieldSetupFilter === 'ALL' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${fieldSetupFilter === 'ALL' ? 'var(--accent)' : 'var(--muted)'};">
+      All Setups
+    </button>
+    ${usedSetupIds.map(id => {
+      const st = findSetup(id);
+      const label = st ? st.name : id;
+      const active = fieldSetupFilter === id;
+      return `<button onclick="setFieldSetup('${escapeHtml(id)}')"
+        style="border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${active ? 'var(--accent)' : 'rgba(148,163,184,0.28)'}; background:${active ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${active ? 'var(--accent)' : 'var(--muted)'};">
+        ${escapeHtml(label)}
+      </button>`;
+    }).join('')}
+  </div>
+`;
 
+const sortToggleHtml = `
+  <div style="display:flex; align-items:center; gap:6px; margin-bottom:12px;">
+    <span style="font-size:11px; color:var(--muted); font-weight:600;">Sort:</span>
+    <button onclick="setFieldSort('newest')"
+      style="border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${fieldSort === 'newest' ? '#34d399' : 'rgba(148,163,184,0.28)'}; background:${fieldSort === 'newest' ? 'rgba(16,185,129,0.18)' : 'transparent'}; color:${fieldSort === 'newest' ? '#34d399' : 'var(--muted)'};">
+      Newest
+    </button>
+    <button onclick="setFieldSort('id')"
+      style="border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${fieldSort === 'id' ? '#34d399' : 'rgba(148,163,184,0.28)'}; background:${fieldSort === 'id' ? 'rgba(16,185,129,0.18)' : 'transparent'}; color:${fieldSort === 'id' ? '#34d399' : 'var(--muted)'};">
+      ID (01→15)
+    </button>
+  </div>
+`;
     if (!filteredSessions.length) {
-      container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + `<div class="empty">No matching sessions found. Tap <strong>Builder</strong> to create one.</div>`;
+      container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + setupChipsHtml + sortToggleHtml + `<div class="empty">No matching sessions found. Tap <strong>Builder</strong> to create one.</div>`;
       return;
     }
 
-    container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + `<div class="cards-grid">` + filteredSessions.map(s => {
+    container.innerHTML = queueCardHtml + sessionSearchHtml + sessionChipsHtml + setupChipsHtml + sortToggleHtml + `<div class="cards-grid">` + filteredSessions.map(s => {
       const setup = findSetup(s.setupId);
       const count = (s.moveIdsRaw || '').split(',').filter(x => x.trim()).length;
       const lastDate = lastTrainedMap[s.id] || '';
@@ -1642,6 +1680,15 @@ const lastBadgeHtml = lastDate
         </div>`;
     }).join('') + `</div>`;
   }
+  function setFieldSetup(setupId) {
+  fieldSetupFilter = setupId;
+  renderFieldMode();
+}
+
+function setFieldSort(mode) {
+  fieldSort = mode;
+  renderFieldMode();
+}
 
   /* ================= MODALS ================= */
   function openImg(url, rawUrl) {
