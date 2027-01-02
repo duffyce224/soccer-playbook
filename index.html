@@ -1566,6 +1566,7 @@ function logSessionRep(sessionId) {
         if (statusEl) {
           statusEl.style.color = 'var(--ok)';
           statusEl.textContent = `Logged ${payload.count} (${payload.metric}) ✓`;
+          showToast('✓ Logged to Sheet');
           setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 3000);
         }
       })
@@ -1681,20 +1682,20 @@ function toggleQueuePanel() {
               <button class="btn btn-cancel" type="button" onclick="unlockAudio(); playBeep(880, 250);">Test 🔊</button>
             </div>
             <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-              <div style="display:grid; grid-template-columns: 1fr 74px 66px; gap:6px; align-items:center;">
+             <div style="display:grid; grid-template-columns: 1fr 68px 54px 66px; gap:6px; align-items:center;">
                 <select id="logMoveSel" style="padding:7px 8px; font-size:12px;">
                   <option value="Full Session">Full Session</option>
                   ${matchedMoves.map(m => `<option value="${escapeHtml(m.id + ' - ' + m.name)}">${escapeHtml(m.id + ' - ' + m.name)}</option>`).join('')}
                 </select>
                 <input type="number" id="logCount" min="0" placeholder="Reps" style="padding:7px 8px; font-size:13px; text-align:center;">
                 <button type="button" class="btn btn-primary" id="logBtn" style="padding:7px 10px; font-size:12px;" onclick="logSessionRep('${escapeHtml(s.id)}')">Log</button>
+              <button type="button" class="edit-btn" style="padding:7px 8px; font-size:12px;" onclick="selectNextLogMove('logMoveSel')">Next →</button>
               </div>
               <input type="text" id="logNote" placeholder="Optional note (e.g., left foot crisp)" style="margin-top:6px; padding:6px 8px; font-size:12px;">
               <div id="logStatus" style="font-size:11px; margin-top:4px; min-height:14px;"></div>
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-            ${setup && setup.diagram ? diagramBtnHtml(setup.diagram, setup.diagramRaw, '📐 View Setup Diagram') : ''}
             ${(() => {
               const raw = String(s.notes || '');
               const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
