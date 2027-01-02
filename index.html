@@ -675,7 +675,77 @@
   padding-right: 20px;
   -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
   mask-image: linear-gradient(to right, #000 88%, transparent 100%);
-}    
+}
+/* Toast notification for Log / Save feedback */
+#appToast {
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(16, 185, 129, 0.95);
+  color: #052e16;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 9px 18px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 9999;
+}
+#appToast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Edit-mode move reorder & remove controls */
+.move-order-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+.move-order-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.order-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: #f8fafc;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.order-btn.remove {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+/* Compact Setup Diagram modal */
+#diagramModal {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9998;
+}
+#diagramModal.open {
+  display: flex;
+}
   </style>
 </head>
 <body>
@@ -1561,7 +1631,10 @@ function toggleQueuePanel() {
               ${s.category ? `<span class="badge" style="margin-left:6px;">${escapeHtml(s.category)}</span>` : ''}
               <h2 style="font-size:19px; margin-top:4px;">${escapeHtml(s.name)}</h2>
             </div>
+           <div style="display:flex; gap:6px; align-items:center;">
+            ${setup && setup.diagram ? `<button type="button" class="edit-btn" onclick="openDiagramModal('${escapeHtml(setup.diagram)}', '${escapeHtml(setup.name || 'Setup Diagram')}')">📐 Diagram</button>` : ''}
             <button class="edit-btn" onclick="editSessionInBuilder('${escapeHtml(s.id)}')">Edit</button>
+          </div>
           </div>
           <div class="setup-meta">
             <div class="setup-box">
@@ -1894,6 +1967,59 @@ function setFieldSort(mode) {
       });
     });
   }
+  // 1. Toast helper ("✓ Logged to Sheet")
+function showToast(msg) {
+  let el = document.getElementById('appToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'appToast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// 2. Setup Diagram modal (opens without losing scroll position on the timer)
+function openDiagramModal(imgUrl, title) {
+  let modal = document.getElementById('diagramModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'diagramModal';
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+    modal.innerHTML = `
+      <div style="background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; max-width:520px; width:100%;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong id="diagramModalTitle" style="font-size:14px; color:#f8fafc;">Setup Diagram</strong>
+          <button type="button" onclick="document.getElementById('diagramModal').classList.remove('open')" style="background:transparent; border:none; color:var(--muted); font-size:20px; cursor:pointer;">×</button>
+        </div>
+        <img id="diagramModalImg" src="" alt="Setup Diagram" style="width:100%; border-radius:10px; display:block;">
+      </div>`;
+    document.body.appendChild(modal);
+  }
+  document.getElementById('diagramModalTitle').textContent = title || 'Setup Diagram';
+  document.getElementById('diagramModalImg').src = imgUrl;
+  modal.classList.add('open');
+}
+
+// 3. Cycle to the next move in the Log dropdown
+function selectNextLogMove(selectId) {
+  const sel = document.getElementById(selectId);
+  if (!sel || !sel.options.length) return;
+  const nextIdx = (sel.selectedIndex + 1) % sel.options.length;
+  sel.selectedIndex = nextIdx;
+  sel.dispatchEvent(new Event('change'));
+}
+
+// 4. Reorder / remove moves inside Edit mode
+function moveSessionItem(list, idx, dir) {
+  const target = idx + dir;
+  if (target < 0 || target >= list.length) return list;
+  const copy = [...list];
+  [copy[idx], copy[target]] = [copy[target], copy[idx]];
+  return copy;
+}
 </script>
 </body>
 </html>
